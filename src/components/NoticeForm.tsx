@@ -11,7 +11,7 @@ export interface NoticeAppOption {
 }
 
 interface NoticeFormProps {
-  /** 1=업데이트 내용(대상 앱 1개), 2=공지사항(전체/앱 여러 개/팀) */
+  /** 1=업데이트 내용(대상 앱 1개), 2=공지사항(전체/팀) */
   kind: NoticeKind;
   apps: NoticeAppOption[];
   /** 수정이면 기존 값 */
@@ -26,13 +26,13 @@ interface NoticeFormProps {
 /** BE notices.body TEXT 한계에 맞춘 본문 최대 글자 수 (BE schemas.BODY_MAX 와 같은 값) */
 export const BODY_MAX = 16000;
 
+/** 공지사항 받는 사람 — 앱 대상 글은 업데이트 내용으로 쓴다 (BE 도 400) */
 const TARGET_OPTIONS: ReadonlyArray<{ value: NoticeTarget; label: string }> = [
   { value: 1, label: "전체" },
-  { value: 2, label: "앱" },
   { value: 3, label: "팀" },
 ];
 
-/** 공지·업데이트 등록/수정 폼 — 받는 사람 규칙은 BE 와 같다 (업데이트: 앱 1개, 공지: 전체/앱/팀) */
+/** 공지·업데이트 등록/수정 폼 — 받는 사람 규칙은 BE 와 같다 (업데이트: 앱 1개, 공지: 전체/팀) */
 export function NoticeForm({ kind, apps, initial, onSubmit, onDelete, submitting, error }: NoticeFormProps) {
   const { theme } = useThemeStore();
   const [title, setTitle] = useState("");
@@ -54,9 +54,6 @@ export function NoticeForm({ kind, apps, initial, onSubmit, onDelete, submitting
   // 대상 앱이 비활성이 된 업데이트 내용은 고칠 수 없다 (BE 도 400) — 삭제만 남긴다
   const locked = kind === 1 && !!initial && initial.apps.some((p) => !apps.some((a) => a.path === p));
 
-  const toggleApp = (path: string) =>
-    setSelected((cur) => (cur.includes(path) ? cur.filter((p) => p !== path) : [...cur, path]));
-
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (locked) return;
@@ -64,7 +61,7 @@ export function NoticeForm({ kind, apps, initial, onSubmit, onDelete, submitting
     const b = body.trim();
     if (!t || !b) return setLocalError("제목과 본문을 입력하세요.");
     if (kind === 1 && selected.length !== 1) return setLocalError("대상 앱을 선택하세요.");
-    if (kind === 2 && target === 2 && selected.length === 0) return setLocalError("앱을 1개 이상 선택하세요.");
+    if (kind === 2 && target !== 1 && target !== 3) return setLocalError("받는 사람을 선택하세요.");
     if (kind === 2 && target === 3 && !team) return setLocalError("팀을 선택하세요.");
     setLocalError(null);
     onSubmit({
@@ -74,7 +71,7 @@ export function NoticeForm({ kind, apps, initial, onSubmit, onDelete, submitting
       target: kind === 1 ? 2 : target,
       target_team: kind === 2 && target === 3 ? (team as NoticeTeam) : null,
       // 고른 순서가 아니라 목록 순서로 보낸다
-      apps: kind === 1 || target === 2 ? apps.map((a) => a.path).filter((p) => selected.includes(p)) : [],
+      apps: kind === 1 ? apps.map((a) => a.path).filter((p) => selected.includes(p)) : [],
     });
   };
 
@@ -153,16 +150,6 @@ export function NoticeForm({ kind, apps, initial, onSubmit, onDelete, submitting
               </label>
             ))}
           </div>
-          {target === 2 && (
-            <div style={{ marginTop: "8px", display: "flex", flexWrap: "wrap", rowGap: "6px" }}>
-              {apps.map((a) => (
-                <label key={a.path} style={inline}>
-                  <input type="checkbox" checked={selected.includes(a.path)} onChange={() => toggleApp(a.path)} />
-                  {a.name}
-                </label>
-              ))}
-            </div>
-          )}
           {target === 3 && (
             <div style={{ marginTop: "8px" }}>
               {TEAM_OPTIONS.map((t) => (

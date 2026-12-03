@@ -54,16 +54,23 @@ describe("NoticeForm", () => {
     expect(screen.getByText("팀을 선택하세요.")).toBeInTheDocument();
   });
 
-  it("notice submit builds payload for apps target", () => {
+  it("notice targets are everyone or team only (no app target)", () => {
+    render(<NoticeForm kind={2} apps={APPS} onSubmit={vi.fn()} />);
+    expect(screen.getByLabelText("전체")).toBeInTheDocument();
+    expect(screen.getByLabelText("팀")).toBeInTheDocument();
+    expect(screen.queryByLabelText("앱")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("notice team target sends the team", () => {
     const onSubmit = vi.fn();
     render(<NoticeForm kind={2} apps={APPS} onSubmit={onSubmit} />);
-    fill(" 점검 안내 ", "12/5 점검");
-    fireEvent.click(screen.getByLabelText("앱"));
-    fireEvent.click(screen.getByLabelText("샘플"));
-    fireEvent.click(screen.getByLabelText("빌드"));
+    fill(" 회의 안내 ", "금요일");
+    fireEvent.click(screen.getByLabelText("팀"));
+    fireEvent.click(screen.getByLabelText("Engine"));
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
     expect(onSubmit).toHaveBeenCalledWith({
-      kind: 2, title: "점검 안내", body: "12/5 점검", target: 2, target_team: null, apps: ["/sample", "/build"],
+      kind: 2, title: "회의 안내", body: "금요일", target: 3, target_team: "ENGINE", apps: [],
     });
   });
 
