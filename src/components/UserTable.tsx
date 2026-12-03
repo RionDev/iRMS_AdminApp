@@ -1,6 +1,7 @@
 import { BaseTable, type TableColumn } from '@common/components/BaseTable';
 import { Button } from '@common/components/Button';
 import type { VUser } from '@common/types/auth';
+import { useThemeStore } from '@common/stores/themeStore';
 import { ROLE_LABEL } from '@common/types/constants';
 import { useMemo } from 'react';
 
@@ -10,6 +11,8 @@ interface UserTableProps {
   onApprove?: (userIdx: number) => void;
   /** 마지막 컬럼으로 표시할 타임스탬프. 'none' 이면 날짜 컬럼을 숨긴다. */
   dateColumn?: 'last_at' | 'created_at' | 'none';
+  /** 활성/차단 배지 컬럼 (계정 목록 — 차단 계정 합침) */
+  showStatus?: boolean;
 }
 
 const DATE_COLUMN_LABEL: Record<'last_at' | 'created_at', string> = {
@@ -29,7 +32,9 @@ export function UserTable({
   onSelect,
   onApprove,
   dateColumn = 'last_at',
+  showStatus = false,
 }: UserTableProps) {
+  const { theme } = useThemeStore();
   const columns = useMemo<TableColumn<VUser>[]>(() => {
     const cols: TableColumn<VUser>[] = [
       { key: 'name', label: '이름' },
@@ -37,6 +42,29 @@ export function UserTable({
       { key: 'team', label: '팀', render: (u) => u.team ?? '(없음)' },
       { key: 'role', label: '역할', render: (u) => ROLE_LABEL[u.role] ?? u.role },
     ];
+    if (showStatus) {
+      cols.push({
+        key: 'status',
+        label: '상태',
+        render: (u) => {
+          const blocked = u.status === 'INACTIVE';
+          return (
+            <span
+              style={{
+                display: 'inline-block',
+                padding: '1px 8px',
+                borderRadius: '999px',
+                fontSize: theme.fontSize.sm,
+                color: blocked ? theme.colors.danger : theme.colors.success,
+                border: `1px solid ${blocked ? theme.colors.danger : theme.colors.success}`,
+              }}
+            >
+              {blocked ? '차단' : '활성'}
+            </span>
+          );
+        },
+      });
+    }
     if (dateColumn !== 'none') {
       cols.push({
         key: dateColumn,
@@ -62,7 +90,7 @@ export function UserTable({
       });
     }
     return cols;
-  }, [dateColumn, onApprove]);
+  }, [dateColumn, onApprove, showStatus, theme]);
 
   return (
     <BaseTable

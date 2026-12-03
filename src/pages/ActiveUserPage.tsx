@@ -20,7 +20,8 @@ import { useAdminNavItems } from "../navigation";
 import { getUsers } from "../services/userService";
 import { UserDetailPage } from "./UserDetailPage";
 
-const ACTIVE_ONLY = ["ACTIVE"];
+/** 계정 목록 = 활성 + 차단 (승인 대기는 가입 승인 메뉴). 검색바 상태 선택이 있으면 그걸 쓴다 */
+const ACTIVE_AND_BLOCKED = ["ACTIVE", "INACTIVE"];
 /** TableBlock 상하 padding 합 (16*2). compact 모드 page 에서만 이 값. */
 const TABLEBLOCK_PAD_Y = 32;
 /** 테이블 컬럼 내부(flex container 안) overhead. 사이드 대시보드 min 과 비교할 때 사용. */
@@ -67,7 +68,7 @@ export function ActiveUserPage() {
       snapshotIdx: number | undefined,
       size: number,
     ) =>
-      getUsers({ status: ACTIVE_ONLY, ...filters }, cursor, snapshotIdx, size),
+      getUsers({ status: ACTIVE_AND_BLOCKED, ...filters }, cursor, snapshotIdx, size),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [filterKey, reloadKey],
   );
@@ -111,6 +112,7 @@ export function ActiveUserPage() {
               users={nav.items}
               onSelect={setSelectedUser}
               dateColumn="none"
+              showStatus
             />
             {nav.loading && <TableEmptyState>로딩 중...</TableEmptyState>}
             {!nav.loading && nav.items.length === 0 && (

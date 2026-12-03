@@ -9,6 +9,8 @@ export interface UserSearchFilters {
   role?: string;
   name?: string;
   id?: string;
+  /** 계정 목록은 활성+차단을 함께 본다. 하나만 보려면 ["ACTIVE"] 또는 ["INACTIVE"] */
+  status?: string[];
 }
 
 interface UserSearchBarProps {
@@ -20,6 +22,7 @@ export function UserSearchBar({ onSearch }: UserSearchBarProps) {
   const [role, setRole] = useState('');
   const [name, setName] = useState('');
   const [id, setId] = useState('');
+  const [status, setStatus] = useState('');
 
   const buildFilters = (): UserSearchFilters => {
     const filters: UserSearchFilters = {};
@@ -29,6 +32,7 @@ export function UserSearchBar({ onSearch }: UserSearchBarProps) {
     if (trimmedName) filters.name = trimmedName;
     const trimmedId = id.trim();
     if (trimmedId) filters.id = trimmedId;
+    if (status) filters.status = [status];
     return filters;
   };
 
@@ -43,11 +47,21 @@ export function UserSearchBar({ onSearch }: UserSearchBarProps) {
     setRole('');
     setName('');
     setId('');
+    setStatus('');
     onSearch({});
   };
 
   return (
     <SearchBar onSearch={handleSearch} onReset={handleReset}>
+      <SearchSelect
+        value={status}
+        onChange={(e) => setStatus(e.target.value)}
+        aria-label="상태"
+      >
+        <option value="">상태 전체</option>
+        <option value="ACTIVE">활성</option>
+        <option value="INACTIVE">차단</option>
+      </SearchSelect>
       <SearchSelect
         value={team}
         onChange={(e) => setTeam(e.target.value)}

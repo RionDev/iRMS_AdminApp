@@ -111,7 +111,6 @@ export function useAdminNavItems(): SidebarItem[] {
     const accountChildren = [
       can(AdminFeature.USER_VIEW) && { label: "계정 목록", to: "/users", icon: userIcon },
       can(AdminFeature.USER_APPROVE) && { label: "가입 승인", to: "/approval", icon: approvalIcon },
-      can(AdminFeature.USER_VIEW) && { label: "차단 계정", to: "/blocked", icon: blockedIcon },
     ].filter((c): c is { label: string; to: string; icon: JSX.Element } => Boolean(c));
     if (accountChildren.length > 0) {
       items.push({ label: "계정 관리", icon: userIcon, children: accountChildren });
