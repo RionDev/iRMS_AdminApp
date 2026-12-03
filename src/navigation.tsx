@@ -85,6 +85,20 @@ const allowIcon = (
   </svg>
 );
 
+const noticeIcon = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+  </svg>
+);
+
+const updateIcon = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="23 4 23 10 17 10" />
+    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+  </svg>
+);
+
 /**
  * 현재 로그인 유저 기준 admin 사이드바 메뉴.
  * 메뉴마다 BE 기능 권한(admin 앱 → 앱 상세 → 기능 권한)을 따른다. 쓸 수 없는 메뉴는 숨긴다.
@@ -110,6 +124,16 @@ export function useAdminNavItems(): SidebarItem[] {
         children: [
           { label: "앱 허용", to: "/apps", icon: allowIcon },
           { label: "앱 차단", to: "/apps-blocked", icon: blockedIcon },
+        ],
+      });
+    }
+    if (can(AdminFeature.NOTICE_MANAGE)) {
+      items.push({
+        label: "공지",
+        icon: noticeIcon,
+        children: [
+          { label: "업데이트 내용", to: "/notices/updates", icon: updateIcon },
+          { label: "공지사항", to: "/notices/notices", icon: noticeIcon },
         ],
       });
     }

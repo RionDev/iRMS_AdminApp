@@ -10,4 +10,6 @@ export const AdminFeature = {
   USER_APPROVE: "user_approve",
   USER_MANAGE: "user_manage",
   APP_MANAGE: "app_manage",
+  /** 공지사항·업데이트 내용 작성 — BE notice_service (기본 Admin 전용) */
+  NOTICE_MANAGE: "notice_manage",
 } as const;
