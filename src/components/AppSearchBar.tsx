@@ -54,7 +54,7 @@ export function AppSearchBar({ onSearch }: AppSearchBarProps) {
   };
 
   return (
-    <SearchBar onSearch={handleSearch} onReset={handleReset}>
+    <SearchBar guide="app-search" onSearch={handleSearch} onReset={handleReset}>
       <SearchSelect
         value={minRole}
         onChange={(e) => setMinRole(e.target.value)}

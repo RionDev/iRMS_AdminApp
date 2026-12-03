@@ -1,3 +1,4 @@
+import type { GuideConfig } from "@common/components/GuideTour";
 import { AppLayout } from "@common/components/AppLayout";
 import { TABLE_ROW_H, TABLE_THEAD_H } from "@common/components/BaseTable";
 import { Pagination } from "@common/components/Pagination";
@@ -31,6 +32,14 @@ const OVERHEAD =
   LAYOUT.HEADER_H + LAYOUT.FOOTER_H + LAYOUT.MAIN_PAD_Y + INNER_OVERHEAD;
 /** UserStats aside 의 min-content 높이 추정 (px). ActiveUserPage 와 동일 기준. */
 const DASHBOARD_MIN_HEIGHT = 687;
+
+const GUIDE: GuideConfig = {
+  id: "admin/approval",
+  steps: [
+    { target: "user-search", title: "검색", body: "팀, 역할, 이름, 아이디로 찾습니다." },
+    { target: "approval-table", title: "가입 요청", body: "가입을 신청하고 기다리는 사람입니다. 승인을 누르면 바로 로그인할 수 있습니다. 팀 · 역할을 바꾸려면 승인 뒤 계정 목록에서 고칩니다. 대기 중인 요청이 있으면 알림 벨에도 남습니다." },
+  ],
+};
 
 export function ApprovalPage() {
   useAppAccess("/admin");
@@ -73,6 +82,7 @@ export function ApprovalPage() {
     <AppLayout
       title="가입 승인"
       appName="관리자 설정"
+      guide={GUIDE}
       sidebarItems={sidebarItems}
       version={__APP_VERSION__}
       contentMaxWidth="1700px"
@@ -95,7 +105,7 @@ export function ApprovalPage() {
           }}
         >
           <UserSearchBar onSearch={setFilters} />
-          <TableBlock>
+          <TableBlock guide="approval-table">
             <UserTable
               users={nav.items}
               onSelect={() => {}}

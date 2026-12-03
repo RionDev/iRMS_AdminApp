@@ -54,7 +54,7 @@ export function UserSearchBar({ onSearch, showStatus = false }: UserSearchBarPro
   };
 
   return (
-    <SearchBar onSearch={handleSearch} onReset={handleReset}>
+    <SearchBar guide="user-search" onSearch={handleSearch} onReset={handleReset}>
       {showStatus && (
         <SearchSelect
           value={status}

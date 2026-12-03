@@ -1,3 +1,4 @@
+import type { GuideConfig } from "@common/components/GuideTour";
 import { AppCenterMessage } from "@common/components/AppCenterMessage";
 import { AppLayout } from "@common/components/AppLayout";
 import { TABLE_ROW_H, TABLE_THEAD_H } from "@common/components/BaseTable";
@@ -36,6 +37,22 @@ function errorText(e: unknown): string {
 }
 
 /** 업데이트 내용(kind=1) · 공지사항(kind=2) — 같은 화면을 종류별로 */
+const UPDATE_GUIDE: GuideConfig = {
+  id: "admin/notices-updates",
+  steps: [
+    { target: "notice-add", title: "업데이트 등록", body: "앱 하나를 골라 바뀐 점을 씁니다. 그 앱을 쓸 수 있는 사람의 알림 벨에 뜨고, 포털 첫 화면 업데이트 게시판에 남습니다." },
+    { target: "notice-table", title: "등록한 글", body: "줄을 누르면 고치거나 지울 수 있습니다. 비활성 앱의 글은 지우기만 됩니다." },
+  ],
+};
+
+const NOTICE_GUIDE: GuideConfig = {
+  id: "admin/notices-notices",
+  steps: [
+    { target: "notice-add", title: "공지 등록", body: "받는 사람을 전체 또는 팀으로 정해 씁니다. 받는 사람의 알림 벨에 뜨고, 포털 첫 화면 공지사항 게시판에 남습니다." },
+    { target: "notice-table", title: "등록한 글", body: "줄을 누르면 고치거나 지울 수 있습니다." },
+  ],
+};
+
 export function NoticePage({ kind }: { kind: NoticeKind }) {
   useAppAccess(ADMIN_APP);
   const { can, loaded } = useFeatures(ADMIN_APP);
@@ -104,7 +121,7 @@ export function NoticePage({ kind }: { kind: NoticeKind }) {
   };
 
   return (
-    <AppLayout title={title} appName="관리자 설정" sidebarItems={sidebarItems} version={__APP_VERSION__} contentMaxWidth="1700px">
+    <AppLayout title={title} appName="관리자 설정" sidebarItems={sidebarItems} version={__APP_VERSION__} contentMaxWidth="1700px" guide={kind === 1 ? UPDATE_GUIDE : NOTICE_GUIDE}>
       {!loaded ? (
         <AppCenterMessage>권한 확인 중...</AppCenterMessage>
       ) : !can(AdminFeature.NOTICE_MANAGE) ? (
@@ -112,11 +129,11 @@ export function NoticePage({ kind }: { kind: NoticeKind }) {
       ) : (
         <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "8px", height: "32px", flexShrink: 0 }}>
-            <Button type="button" onClick={() => setEditing("new")}>
+            <Button data-guide="notice-add" type="button" onClick={() => setEditing("new")}>
               + {kind === 1 ? "업데이트 등록" : "공지 등록"}
             </Button>
           </div>
-          <TableBlock>
+          <TableBlock guide="notice-table">
             <NoticeTable notices={nav.items} onSelect={setEditing} />
             {nav.loading && <TableEmptyState>로딩 중...</TableEmptyState>}
             {!nav.loading && nav.items.length === 0 && <TableEmptyState>등록된 {title}이 없습니다.</TableEmptyState>}

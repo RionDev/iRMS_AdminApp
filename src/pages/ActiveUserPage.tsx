@@ -1,3 +1,4 @@
+import type { GuideConfig } from "@common/components/GuideTour";
 import { AppLayout } from "@common/components/AppLayout";
 import { TABLE_ROW_H, TABLE_THEAD_H } from "@common/components/BaseTable";
 import { Drawer } from "@common/components/Drawer";
@@ -45,6 +46,16 @@ const OVERHEAD =
  */
 const DASHBOARD_MIN_HEIGHT = 687;
 
+const GUIDE: GuideConfig = {
+  id: "admin/users",
+  steps: [
+    { target: "sidebar", title: "메뉴", body: "계정 관리(계정 목록 · 가입 승인), 앱 관리(앱 허용 · 앱 차단), 공지(업데이트 내용 · 공지사항)로 나뉩니다. 권한이 있는 메뉴만 보입니다." },
+    { target: "user-search", title: "검색", body: "상태(활성 · 차단), 팀, 역할, 이름, 아이디로 찾습니다." },
+    { target: "user-table", title: "계정 목록", body: "줄을 누르면 오른쪽에 상세가 열립니다. 팀 · 역할 · 상태를 바꾸고 저장합니다. 상태를 차단으로 바꾸면 그 사람은 로그인할 수 없고, 차단 사유가 남습니다." },
+    { target: "user-stats", title: "계정 현황", body: "활성 · 승인 대기 · 차단 계정 수와 상태 분포입니다." },
+  ],
+};
+
 export function ActiveUserPage() {
   useAppAccess("/admin");
   const { theme } = useThemeStore();
@@ -83,6 +94,7 @@ export function ActiveUserPage() {
     <AppLayout
       title="계정 목록"
       appName="관리자 설정"
+      guide={GUIDE}
       sidebarItems={sidebarItems}
       version={__APP_VERSION__}
       contentMaxWidth="1700px"
@@ -107,7 +119,7 @@ export function ActiveUserPage() {
           }}
         >
           <UserSearchBar onSearch={setFilters} showStatus />
-          <TableBlock>
+          <TableBlock guide="user-table">
             <UserTable
               users={nav.items}
               onSelect={setSelectedUser}
@@ -133,6 +145,7 @@ export function ActiveUserPage() {
           </TableBlock>
         </div>
         <aside
+          data-guide="user-stats"
           style={{
             width: "286px",
             flexShrink: 0,

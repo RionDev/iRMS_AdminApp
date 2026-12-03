@@ -1,3 +1,4 @@
+import type { GuideConfig } from "@common/components/GuideTour";
 import { AppLayout } from "@common/components/AppLayout";
 import { TABLE_ROW_H, TABLE_THEAD_H } from "@common/components/BaseTable";
 import { Drawer } from "@common/components/Drawer";
@@ -33,6 +34,14 @@ const OVERHEAD =
   LAYOUT.HEADER_H + LAYOUT.FOOTER_H + LAYOUT.MAIN_PAD_Y + INNER_OVERHEAD;
 const DASHBOARD_MIN_HEIGHT = 687;
 
+const GUIDE: GuideConfig = {
+  id: "admin/apps-blocked",
+  steps: [
+    { target: "app-search", title: "검색", body: "최소 등급, 허용 팀, 이름, 경로로 찾습니다." },
+    { target: "app-table", title: "차단된 앱", body: "상태가 비활성이라 아무도 들어갈 수 없는 앱입니다. 줄을 눌러 상태를 활성으로 바꾸면 다시 열립니다." },
+  ],
+};
+
 export function BlockedAppPage() {
   useAppAccess("/admin");
   useRequireAdmin();
@@ -66,6 +75,7 @@ export function BlockedAppPage() {
     <AppLayout
       title="앱 차단 목록"
       appName="관리자 설정"
+      guide={GUIDE}
       sidebarItems={sidebarItems}
       version={__APP_VERSION__}
       contentMaxWidth="1700px"
@@ -88,7 +98,7 @@ export function BlockedAppPage() {
           }}
         >
           <AppSearchBar onSearch={setFilters} />
-          <TableBlock>
+          <TableBlock guide="app-table">
             <AppTable apps={nav.items} onSelect={setSelectedApp} />
             {nav.loading && <TableEmptyState>로딩 중...</TableEmptyState>}
             {!nav.loading && nav.items.length === 0 && (
