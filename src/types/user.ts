@@ -14,7 +14,8 @@ export interface ApproveRequest {
 
 export interface UpdateUserRequest {
   name?: string;
-  team?: TeamType;
+  /** null 이면 팀 없음 (Admin·Guest 만). 보내지 않으면 그대로 */
+  team?: TeamType | null;
   role?: RoleType;
   /** BE는 DB idx(int)로 받는다. 값 매핑은 @common/types/constants STATUS_CODE 사용. */
   status?: number;

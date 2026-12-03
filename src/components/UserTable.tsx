@@ -34,7 +34,7 @@ export function UserTable({
     const cols: TableColumn<VUser>[] = [
       { key: 'name', label: '이름' },
       { key: 'id', label: '아이디' },
-      { key: 'team', label: '팀', render: (u) => u.team ?? 'N/A' },
+      { key: 'team', label: '팀', render: (u) => u.team ?? '(없음)' },
       { key: 'role', label: '역할', render: (u) => ROLE_LABEL[u.role] ?? u.role },
     ];
     if (dateColumn !== 'none') {

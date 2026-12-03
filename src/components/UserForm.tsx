@@ -12,7 +12,6 @@ import {
   STATUS_OPTIONS,
   Status,
   TEAM_OPTIONS,
-  Team,
   type RoleType,
   type StatusType,
   type TeamType,
@@ -35,15 +34,20 @@ function formatTimestamp(value: string | null): string {
   return d.toLocaleString();
 }
 
+/** 팀 없음 — Admin·Guest 만 가능 (Lead·Member 는 팀 필수, BE 도 같은 규칙) */
+const NO_TEAM = "";
+type TeamValue = TeamType | typeof NO_TEAM;
+const canHaveNoTeam = (role: RoleType) => role === Role.ADMIN || role === Role.GUEST;
+
 export function UserForm({ user, onSubmit, onDelete }: UserFormProps) {
   const { theme } = useThemeStore();
   const { user: currentUser } = useAuth();
-  const initialTeam = (user.team as TeamType) ?? Team.ENGINE;
+  const initialTeam: TeamValue = (user.team as TeamType | null) ?? NO_TEAM;
   const initialRole = user.role ?? Role.MEMBER;
   const initialStatus = (user.status as StatusType) ?? Status.ACTIVE;
 
   const [name, setName] = useState(user.name);
-  const [team, setTeam] = useState<TeamType>(initialTeam);
+  const [team, setTeam] = useState<TeamValue>(initialTeam);
   const [role, setRole] = useState<RoleType>(initialRole);
   const [status, setStatus] = useState<StatusType>(initialStatus);
   const [blockedReason, setBlockedReason] = useState("");
@@ -51,7 +55,7 @@ export function UserForm({ user, onSubmit, onDelete }: UserFormProps) {
 
   useEffect(() => {
     setName(user.name);
-    setTeam((user.team as TeamType) ?? Team.ENGINE);
+    setTeam((user.team as TeamType | null) ?? NO_TEAM);
     setRole(user.role ?? Role.MEMBER);
     setStatus((user.status as StatusType) ?? Status.ACTIVE);
     setBlockedReason("");
@@ -62,6 +66,9 @@ export function UserForm({ user, onSubmit, onDelete }: UserFormProps) {
   // 계정 수정·삭제 기능 권한 (admin 앱 → 앱 상세 → 기능 권한). 없으면 저장·삭제를 숨긴다
   const canManage = useFeatures(ADMIN_APP).can(AdminFeature.USER_MANAGE);
   const statusChanged = status !== initialStatus;
+  // 팀 없음 선택지는 관리자에게만 (Lead 는 팀원을 팀 밖으로 옮길 수 없다)
+  const showNoTeam = isAdmin && canHaveNoTeam(role);
+  const teamMissing = team === NO_TEAM && !canHaveNoTeam(role);
   const isDirty =
     name !== user.name ||
     team !== initialTeam ||
@@ -70,8 +77,9 @@ export function UserForm({ user, onSubmit, onDelete }: UserFormProps) {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!isDirty) return;
-    const payload: UpdateUserRequest = { name, team, role };
+    if (!isDirty || teamMissing) return;
+    const payload: UpdateUserRequest = { name, role };
+    if (team !== initialTeam) payload.team = team === NO_TEAM ? null : team;
     if (statusChanged) {
       payload.status = STATUS_CODE[status];
       if (status === Status.INACTIVE && blockedReason.trim()) {
@@ -113,15 +121,23 @@ export function UserForm({ user, onSubmit, onDelete }: UserFormProps) {
         <label style={labelStyle}>팀</label>
         <select
           value={team}
-          onChange={(e) => setTeam(e.target.value as TeamType)}
+          onChange={(e) => setTeam(e.target.value as TeamValue)}
           style={selectStyle}
         >
+          {(showNoTeam || team === NO_TEAM) && (
+            <option value={NO_TEAM}>{showNoTeam ? "(없음)" : "팀을 선택하세요"}</option>
+          )}
           {TEAM_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}
             </option>
           ))}
         </select>
+        {teamMissing && (
+          <div style={{ marginTop: "4px", fontSize: theme.fontSize.sm, color: theme.colors.danger }}>
+            Lead·Member 는 소속 팀을 지정해야 합니다.
+          </div>
+        )}
       </div>
       <div style={{ marginBottom: "12px" }}>
         <label style={labelStyle}>역할</label>
@@ -179,7 +195,7 @@ export function UserForm({ user, onSubmit, onDelete }: UserFormProps) {
       {canManage && (
         <Button
           type="submit"
-          disabled={!isDirty}
+          disabled={!isDirty || teamMissing}
           style={{ width: "100%" }}
         >
           저장
