@@ -23,6 +23,9 @@ interface NoticeFormProps {
   error?: string | null;
 }
 
+/** BE notices.body TEXT 한계에 맞춘 본문 최대 글자 수 (BE schemas.BODY_MAX 와 같은 값) */
+export const BODY_MAX = 16000;
+
 const TARGET_OPTIONS: ReadonlyArray<{ value: NoticeTarget; label: string }> = [
   { value: 1, label: "전체" },
   { value: 2, label: "앱" },
@@ -48,11 +51,15 @@ export function NoticeForm({ kind, apps, initial, onSubmit, onDelete, submitting
     setLocalError(null);
   }, [initial, kind]);
 
+  // 대상 앱이 비활성이 된 업데이트 내용은 고칠 수 없다 (BE 도 400) — 삭제만 남긴다
+  const locked = kind === 1 && !!initial && initial.apps.some((p) => !apps.some((a) => a.path === p));
+
   const toggleApp = (path: string) =>
     setSelected((cur) => (cur.includes(path) ? cur.filter((p) => p !== path) : [...cur, path]));
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (locked) return;
     const t = title.trim();
     const b = body.trim();
     if (!t || !b) return setLocalError("제목과 본문을 입력하세요.");
@@ -95,7 +102,7 @@ export function NoticeForm({ kind, apps, initial, onSubmit, onDelete, submitting
     <form onSubmit={handleSubmit}>
       <div style={row}>
         <label htmlFor="notice-title" style={labelStyle}>제목</label>
-        <input id="notice-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} style={fieldStyle} />
+        <input id="notice-title" value={title} maxLength={200} disabled={locked} onChange={(e) => setTitle(e.target.value)} style={fieldStyle} />
       </div>
       <div style={row}>
         <label htmlFor="notice-body" style={labelStyle}>본문</label>
@@ -103,12 +110,21 @@ export function NoticeForm({ kind, apps, initial, onSubmit, onDelete, submitting
           id="notice-body"
           value={body}
           rows={10}
+          maxLength={BODY_MAX}
+          disabled={locked}
           onChange={(e) => setBody(e.target.value)}
           style={{ ...fieldStyle, resize: "vertical", lineHeight: 1.6 }}
         />
       </div>
 
-      {kind === 1 ? (
+      {locked ? (
+        <div style={{ ...row, fontSize: theme.fontSize.sm, color: theme.colors.textMuted }}>
+          대상 앱: {initial?.app_names.join(", ")}
+          <div style={{ marginTop: "4px", color: theme.colors.danger }}>
+            비활성 앱의 업데이트 내용은 수정할 수 없습니다. 삭제만 할 수 있습니다.
+          </div>
+        </div>
+      ) : kind === 1 ? (
         <div style={row}>
           <label htmlFor="notice-app" style={labelStyle}>대상 앱</label>
           <select
@@ -169,9 +185,11 @@ export function NoticeForm({ kind, apps, initial, onSubmit, onDelete, submitting
             삭제
           </Button>
         )}
-        <Button type="submit" disabled={submitting}>
-          저장
-        </Button>
+        {!locked && (
+          <Button type="submit" disabled={submitting}>
+            저장
+          </Button>
+        )}
       </div>
     </form>
   );

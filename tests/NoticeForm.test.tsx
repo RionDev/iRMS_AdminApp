@@ -84,4 +84,24 @@ describe("NoticeForm", () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText("제목과 본문을 입력하세요.")).toBeInTheDocument();
   });
+
+  it("update whose app is inactive is read-only but deletable", () => {
+    const initial = {
+      idx: 9, kind: 1 as const, title: "옛 글", body: "본문", target: 2 as const, target_team: null,
+      apps: ["/old"], app_names: ["옛 앱"], author_name: null, created_at: "", updated_at: "",
+    };
+    const onDelete = vi.fn();
+    render(<NoticeForm kind={1} apps={APPS} initial={initial} onSubmit={vi.fn()} onDelete={onDelete} />);
+    expect(screen.getByText(/비활성 앱의 업데이트 내용은 수정할 수 없습니다/)).toBeInTheDocument();
+    expect(screen.getByLabelText("제목")).toBeDisabled();
+    expect(screen.getByLabelText("본문")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "저장" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+    expect(onDelete).toHaveBeenCalled();
+  });
+
+  it("body is limited to 16000 characters", () => {
+    render(<NoticeForm kind={2} apps={APPS} onSubmit={vi.fn()} />);
+    expect(screen.getByLabelText("본문")).toHaveAttribute("maxLength", "16000");
+  });
 });
