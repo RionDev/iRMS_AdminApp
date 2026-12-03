@@ -64,7 +64,32 @@ describe("ApiManagePage — 엔드포인트", () => {
     renderPage();
     expect(await screen.findByText("샘플 검색")).toBeInTheDocument();
     expect(screen.getByText("샘플 다운로드")).toBeInTheDocument();
-    expect(screen.getByText("1,000건")).toBeInTheDocument();
+  });
+
+  it("표: 메서드·주소(전체 URL) 따로, 최대 건수 칸 없음", async () => {
+    renderPage();
+    await screen.findByText("샘플 검색");
+    const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
+    expect(headers).toContain("메서드");
+    expect(headers).toContain("주소");
+    expect(headers).not.toContain("최대 건수");
+    expect(screen.queryByText("1,000건")).not.toBeInTheDocument();
+    expect(screen.getByText("POST")).toBeInTheDocument();
+    expect(screen.getByText(`${window.location.origin}/openapi/v1/samples/search`)).toBeInTheDocument();
+  });
+
+  it("폼: 메서드·주소 따로, 이름 50자, 최대 건수 4,294,967,295 까지", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByText("샘플 검색"));
+    expect(await screen.findByLabelText("메서드")).toHaveValue("POST");
+    expect(screen.getByLabelText("주소")).toHaveValue(`${window.location.origin}/openapi/v1/samples/search`);
+    expect(screen.getByLabelText("이름")).toHaveAttribute("maxLength", "50");
+    const input = screen.getByLabelText("검색 최대 건수");
+    const save = screen.getByRole("button", { name: "저장" });
+    fireEvent.change(input, { target: { value: "4294967296" } });
+    expect(save).toBeDisabled();
+    fireEvent.change(input, { target: { value: "4294967295" } });
+    expect(save).not.toBeDisabled();
   });
 
   it("최대 건수 0 은 저장 막힘, 5,000,000 은 그대로 보낸다", async () => {

@@ -4,6 +4,12 @@ import { TEAM_OPTIONS, type TeamType } from "@common/types/constants";
 import { type FormEvent, useEffect, useState } from "react";
 import type { OpenapiEndpoint, UpdateEndpointRequest } from "../types/openapi";
 
+/** 사용자가 부를 전체 주소 — 지금 접속한 주소 기준 (운영이면 https://irms.isarc.inca/openapi/...) */
+export const endpointUrl = (e: Pick<OpenapiEndpoint, "path">) => `${window.location.origin}${e.path}`;
+
+/** DB 칸 openapi_endpoints.max_results INT UNSIGNED 의 최대값 */
+const MAX_RESULTS_LIMIT = 4294967295;
+
 export const MIN_ROLE_LABEL: Record<number, string> = {
   1: "관리자 이상",
   2: "리드 이상",
@@ -36,7 +42,7 @@ export function EndpointForm({ endpoint, onSubmit, submitting, error }: Endpoint
     setMaxResults(String(endpoint.max_results ?? ""));
   }, [endpoint]);
 
-  const maxValid = !hasMax || /^[1-9]\d*$/.test(maxResults.trim());
+  const maxValid = !hasMax || (/^[1-9]\d*$/.test(maxResults.trim()) && Number(maxResults.trim()) <= MAX_RESULTS_LIMIT);
   const dirty =
     name.trim() !== endpoint.name ||
     minRole !== String(endpoint.min_role) ||
@@ -66,12 +72,16 @@ export function EndpointForm({ endpoint, onSubmit, submitting, error }: Endpoint
   return (
     <form onSubmit={submit}>
       <div style={row}>
-        <label style={label} htmlFor="ep-path">경로</label>
-        <input id="ep-path" style={{ ...field, backgroundColor: theme.colors.surfaceMuted }} value={`${endpoint.method} ${endpoint.path}`} disabled />
+        <label style={label} htmlFor="ep-method">메서드</label>
+        <input id="ep-method" style={{ ...field, backgroundColor: theme.colors.surfaceMuted }} value={endpoint.method} readOnly />
+      </div>
+      <div style={row}>
+        <label style={label} htmlFor="ep-path">주소</label>
+        <input id="ep-path" style={{ ...field, backgroundColor: theme.colors.surfaceMuted }} value={endpointUrl(endpoint)} readOnly />
       </div>
       <div style={row}>
         <label style={label} htmlFor="ep-name">이름</label>
-        <input id="ep-name" style={field} value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+        <input id="ep-name" style={field} value={name} maxLength={50} onChange={(e) => setName(e.target.value)} />
       </div>
       <div style={row}>
         <label style={label} htmlFor="ep-role">최소 등급</label>
@@ -101,8 +111,8 @@ export function EndpointForm({ endpoint, onSubmit, submitting, error }: Endpoint
           <input id="ep-max" style={field} inputMode="numeric" value={maxResults} onChange={(e) => setMaxResults(e.target.value)} />
           <p style={{ ...muted, color: maxValid ? theme.colors.textMuted : theme.colors.danger }}>
             {maxValid
-              ? "검색 한 번에 받을 수 있는 최대 건수. limit 을 생략하면 이 값, 더 크게 요청하면 거절합니다. 상한은 없습니다."
-              : "1 이상의 정수를 넣으세요."}
+              ? "검색 한 번에 받을 수 있는 최대 건수. limit 을 생략하면 이 값, 더 크게 요청하면 거절합니다."
+              : "1 ~ 4,294,967,295 사이의 정수를 넣으세요."}
           </p>
         </div>
       )}

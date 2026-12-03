@@ -37,7 +37,7 @@ const GUIDE: GuideConfig = {
   id: "admin/apis",
   steps: [
     { target: "api-tabs", title: "API · 키", body: "공개 API(/openapi/v1)를 누가 쓸 수 있는지는 'API' 에서, 사용자들이 만든 키는 '키' 에서 봅니다." },
-    { target: "api-endpoints", title: "API 켜기·권한·최대 건수", body: "줄을 누르면 켜고 끄기, 최소 등급, 허용 팀, 검색 최대 건수를 바꿉니다. 저장하면 다음 호출부터 바로 적용됩니다." },
+    { target: "api-endpoints", title: "API 켜기·권한·최대 건수", body: "표에 메서드와 전체 주소가 나옵니다. 줄을 누르면 켜고 끄기, 최소 등급, 허용 팀을 바꾸고, 검색에서는 최대 건수도 바꿉니다. 저장하면 다음 호출부터 바로 적용됩니다." },
     { target: "api-keys", title: "전체 키", body: "모든 사용자의 키입니다. 폐기하면 그 키로 바로 호출할 수 없고, 주인 목록에는 '관리자가 폐기' 로 남습니다." },
   ],
 };
