@@ -1,0 +1,113 @@
+import { Button } from "@common/components/Button";
+import { useThemeStore } from "@common/stores/themeStore";
+import { TEAM_OPTIONS, type TeamType } from "@common/types/constants";
+import { type FormEvent, useEffect, useState } from "react";
+import type { OpenapiEndpoint, UpdateEndpointRequest } from "../types/openapi";
+
+export const MIN_ROLE_LABEL: Record<number, string> = {
+  1: "관리자 이상",
+  2: "리드 이상",
+  3: "멤버 이상",
+  4: "전체",
+};
+
+interface EndpointFormProps {
+  endpoint: OpenapiEndpoint;
+  onSubmit: (idx: number, body: UpdateEndpointRequest) => void;
+  submitting?: boolean;
+  error?: string | null;
+}
+
+/** 공개 API 엔드포인트 하나 — 이름, 경로(읽기 전용), 최소 등급, 허용 팀, 상태, 검색이면 최대 건수(1 이상, 상한 없음) */
+export function EndpointForm({ endpoint, onSubmit, submitting, error }: EndpointFormProps) {
+  const { theme } = useThemeStore();
+  const hasMax = endpoint.max_results !== null;
+  const [name, setName] = useState(endpoint.name);
+  const [minRole, setMinRole] = useState(String(endpoint.min_role));
+  const [team, setTeam] = useState<string>(endpoint.team ?? "FULL");
+  const [isActive, setIsActive] = useState(String(endpoint.is_active));
+  const [maxResults, setMaxResults] = useState(String(endpoint.max_results ?? ""));
+
+  useEffect(() => {
+    setName(endpoint.name);
+    setMinRole(String(endpoint.min_role));
+    setTeam(endpoint.team ?? "FULL");
+    setIsActive(String(endpoint.is_active));
+    setMaxResults(String(endpoint.max_results ?? ""));
+  }, [endpoint]);
+
+  const maxValid = !hasMax || /^[1-9]\d*$/.test(maxResults.trim());
+  const dirty =
+    name.trim() !== endpoint.name ||
+    minRole !== String(endpoint.min_role) ||
+    team !== (endpoint.team ?? "FULL") ||
+    isActive !== String(endpoint.is_active) ||
+    (hasMax && maxResults.trim() !== String(endpoint.max_results));
+  const canSave = dirty && maxValid && name.trim() !== "" && !submitting;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!canSave) return;
+    const body: UpdateEndpointRequest = {
+      name: name.trim(),
+      min_role: Number(minRole),
+      team: team as TeamType | "FULL",
+      is_active: Number(isActive),
+    };
+    if (hasMax) body.max_results = Number(maxResults.trim());
+    onSubmit(endpoint.idx, body);
+  };
+
+  const field = { width: "100%", padding: "8px", boxSizing: "border-box", borderRadius: theme.radius.sm, border: `1px solid ${theme.colors.border}`, fontFamily: theme.fontFamily, fontSize: theme.fontSize.base, color: theme.colors.text, backgroundColor: theme.colors.surface } as const;
+  const label = { display: "block", marginBottom: "4px", fontSize: theme.fontSize.base, color: theme.colors.text } as const;
+  const muted = { margin: "4px 0 0", fontSize: theme.fontSize.sm, color: theme.colors.textMuted } as const;
+  const row = { marginBottom: "12px" } as const;
+
+  return (
+    <form onSubmit={submit}>
+      <div style={row}>
+        <label style={label} htmlFor="ep-path">경로</label>
+        <input id="ep-path" style={{ ...field, backgroundColor: theme.colors.surfaceMuted }} value={`${endpoint.method} ${endpoint.path}`} disabled />
+      </div>
+      <div style={row}>
+        <label style={label} htmlFor="ep-name">이름</label>
+        <input id="ep-name" style={field} value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div style={row}>
+        <label style={label} htmlFor="ep-role">최소 등급</label>
+        <select id="ep-role" style={field} value={minRole} onChange={(e) => setMinRole(e.target.value)}>
+          {[1, 2, 3, 4].map((v) => <option key={v} value={v}>{MIN_ROLE_LABEL[v]}</option>)}
+        </select>
+      </div>
+      <div style={row}>
+        <label style={label} htmlFor="ep-team">허용 팀</label>
+        <select id="ep-team" style={field} value={team} onChange={(e) => setTeam(e.target.value)}>
+          <option value="FULL">전체</option>
+          {TEAM_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        <p style={muted}>관리자는 팀과 관계없이 씁니다.</p>
+      </div>
+      <div style={row}>
+        <label style={label} htmlFor="ep-active">상태</label>
+        <select id="ep-active" style={field} value={isActive} onChange={(e) => setIsActive(e.target.value)}>
+          <option value="1">켜짐</option>
+          <option value="0">꺼짐</option>
+        </select>
+        <p style={muted}>끄면 다음 호출부터 모든 키가 이 API 를 못 씁니다 (endpoint_disabled).</p>
+      </div>
+      {hasMax && (
+        <div style={row}>
+          <label style={label} htmlFor="ep-max">검색 최대 건수</label>
+          <input id="ep-max" style={field} inputMode="numeric" value={maxResults} onChange={(e) => setMaxResults(e.target.value)} />
+          <p style={{ ...muted, color: maxValid ? theme.colors.textMuted : theme.colors.danger }}>
+            {maxValid
+              ? "검색 한 번에 받을 수 있는 최대 건수. limit 을 생략하면 이 값, 더 크게 요청하면 거절합니다. 상한은 없습니다."
+              : "1 이상의 정수를 넣으세요."}
+          </p>
+        </div>
+      )}
+      <Button type="submit" disabled={!canSave} style={{ width: "100%" }}>저장</Button>
+      {error && <p style={{ ...muted, color: theme.colors.danger }}>{error}</p>}
+    </form>
+  );
+}

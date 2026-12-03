@@ -25,6 +25,7 @@ export function App() {
       <Route path="/blocked" element={<Navigate to="/users" replace />} />
       <Route path="/apps" element={<RequireAuth>{adminRoutes.appList}</RequireAuth>} />
       <Route path="/apps-blocked" element={<RequireAuth>{adminRoutes.blockedAppList}</RequireAuth>} />
+      <Route path="/apis" element={<RequireAuth>{adminRoutes.apis}</RequireAuth>} />
       <Route path="/notices/updates" element={<RequireAuth>{adminRoutes.updateNotices}</RequireAuth>} />
       <Route path="/notices/notices" element={<RequireAuth>{adminRoutes.notices}</RequireAuth>} />
       <Route path="*" element={<Navigate to="/users" replace />} />

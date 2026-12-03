@@ -22,7 +22,7 @@
 
 - 모든 페이지에 `useAppAccess("/admin")` 적용 — `apps` 테이블의 `/admin` 레코드 `min_role` 기준으로 접근 제어
 - 메뉴·버튼은 기능 권한(`useFeatures("/admin")`, 키는 `src/features.ts`)으로 숨긴다 — 역할을 코드에 고정하지 않는다.
-  `user_view`(계정 목록 — 활성·차단 함께, 상태 검색), `user_approve`(가입 승인), `user_manage`(계정 저장·삭제), `app_manage`(앱 관리), `notice_manage`(공지 — 업데이트 내용·공지사항, BE notice-service). 실제 차단은 BE
+  `user_view`(계정 목록 — 활성·차단 함께, 상태 검색), `user_approve`(가입 승인), `user_manage`(계정 저장·삭제), `app_manage`(앱 관리), `notice_manage`(공지 — 업데이트 내용·공지사항, BE notice-service), `openapi_manage`(앱 관리 → API 관리 — 공개 API 엔드포인트·전체 키, BE openapi-service). "앱 관리" 그룹은 메뉴가 하나라도 있으면 보인다. 실제 차단은 BE
 - BE `user-service` (포트 8005) 엔드포인트만 대응
 - 독립 실행 시 Vite dev server 포트 3002 사용
 
@@ -48,3 +48,5 @@
 | `updateAppFeature` | `/api/app/features/:idx`      | PUT | Admin | app-service `update_feature` — 최소 등급·허용 팀만 |
 | `getNotices`       | `/api/notice/notices?kind=`   | GET | notice_manage | notice-service — 업데이트 내용(1)·공지사항(2) 목록 |
 | `createNotice` / `updateNotice` / `deleteNotice` | `/api/notice/notices[/:idx]` | POST/PUT/DELETE | notice_manage | notice-service — 받는 사람: 업데이트=앱 1개, 공지=전체/팀 |
+| `getEndpoints` / `updateEndpoint` | `/api/openapi/endpoints[/:idx]` | GET/PUT | openapi_manage | openapi-service — 켜기·최소 등급·팀·이름·검색 최대 건수(상한 없음) |
+| `getKeys` / `revokeKey` | `/api/openapi/keys[/:idx]` | GET/DELETE | openapi_manage | openapi-service — 전체 키(`q` 검색, cursor), 관리자 폐기 |

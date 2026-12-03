@@ -12,4 +12,6 @@ export const AdminFeature = {
   APP_MANAGE: "app_manage",
   /** 공지사항·업데이트 내용 작성 — BE notice_service (기본 Admin 전용) */
   NOTICE_MANAGE: "notice_manage",
+  /** 공개 API 엔드포인트·전체 키 관리 — BE openapi_service (기본 Admin 전용) */
+  OPENAPI_MANAGE: "openapi_manage",
 } as const;

@@ -20,7 +20,7 @@ interface AppFeatureListProps {
 /**
  * 앱 안의 기능(API 묶음)별 권한 편집.
  * 기능 목록은 BE 서비스 코드가 정하므로 여기선 최소 등급·허용 팀만 바꾼다.
- * JWT·API 키 모두 저장 즉시 반영된다.
+ * 저장 즉시 반영된다.
  */
 export function AppFeatureList({ appIdx }: AppFeatureListProps) {
   const { theme } = useThemeStore();
@@ -55,7 +55,7 @@ export function AppFeatureList({ appIdx }: AppFeatureListProps) {
         기능 권한
       </h3>
       <p style={{ ...mutedStyle, margin: "0 0 12px" }}>
-        앱에 들어올 수 있는 사용자 중에서 기능별로 다시 제한합니다. 로그인(JWT)과 API 키 모두 같은 규칙이 바로
+        앱에 들어올 수 있는 사용자 중에서 기능별로 다시 제한합니다. 저장하면 바로
         적용됩니다. 새로 추가된 기능은 열어 주기 전까지 관리자만 쓸 수 있습니다.
       </p>
       {error && <p style={{ ...mutedStyle, color: theme.colors.danger }}>{error}</p>}

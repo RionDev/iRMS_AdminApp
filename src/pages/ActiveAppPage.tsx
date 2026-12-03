@@ -43,7 +43,7 @@ const GUIDE: GuideConfig = {
   id: "admin/apps",
   steps: [
     { target: "app-search", title: "검색", body: "최소 등급, 허용 팀, 이름, 경로로 찾습니다." },
-    { target: "app-table", title: "앱 목록", body: "줄을 누르면 오른쪽에 상세가 열립니다. 누가 들어올 수 있는지(최소 등급 · 허용 팀), 상태, API 키 허용을 정하고, 아래 기능 권한에서 앱 안의 기능(검색 · 다운로드 등)마다 다시 제한합니다." },
+    { target: "app-table", title: "앱 목록", body: "줄을 누르면 오른쪽에 상세가 열립니다. 누가 들어올 수 있는지(최소 등급 · 허용 팀), 상태를 정하고, 아래 기능 권한에서 앱 안의 기능(검색 · 다운로드 등)마다 다시 제한합니다." },
     { target: "app-create", title: "앱 등록", body: "새 앱을 목록에 넣습니다. 포털과 앱 이동 메뉴에는 권한이 있는 사람에게만 보입니다." },
     { target: "app-stats", title: "앱 현황", body: "전체 앱 가운데 허용(활성) · 차단(비활성) 앱 수입니다." },
   ],

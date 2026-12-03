@@ -85,6 +85,13 @@ const allowIcon = (
   </svg>
 );
 
+const apiIcon = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="16 18 22 12 16 6" />
+    <polyline points="8 6 2 12 8 18" />
+  </svg>
+);
+
 const noticeIcon = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -116,15 +123,17 @@ export function useAdminNavItems(): SidebarItem[] {
       items.push({ label: "계정 관리", icon: userIcon, children: accountChildren });
     }
 
-    if (can(AdminFeature.APP_MANAGE)) {
-      items.push({
-        label: "앱 관리",
-        icon: appIcon,
-        children: [
-          { label: "앱 허용", to: "/apps", icon: allowIcon },
-          { label: "앱 차단", to: "/apps-blocked", icon: blockedIcon },
-        ],
-      });
+    const appChildren = [
+      ...(can(AdminFeature.APP_MANAGE)
+        ? [
+            { label: "앱 허용", to: "/apps", icon: allowIcon },
+            { label: "앱 차단", to: "/apps-blocked", icon: blockedIcon },
+          ]
+        : []),
+      ...(can(AdminFeature.OPENAPI_MANAGE) ? [{ label: "API 관리", to: "/apis", icon: apiIcon }] : []),
+    ];
+    if (appChildren.length > 0) {
+      items.push({ label: "앱 관리", icon: appIcon, children: appChildren });
     }
     if (can(AdminFeature.NOTICE_MANAGE)) {
       items.push({
