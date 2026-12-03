@@ -33,9 +33,14 @@ describe("계정 목록 — 차단 계정 합침", () => {
     expect(screen.queryByText("상태")).toBeNull();
   });
 
+  it("UserSearchBar hides status select by default (가입 승인 화면)", () => {
+    render(<UserSearchBar onSearch={vi.fn()} />);
+    expect(screen.queryByLabelText("상태")).toBeNull();
+  });
+
   it("UserSearchBar 차단 selects INACTIVE only", () => {
     const onSearch = vi.fn();
-    render(<UserSearchBar onSearch={onSearch} />);
+    render(<UserSearchBar onSearch={onSearch} showStatus />);
     fireEvent.change(screen.getByLabelText("상태"), { target: { value: "INACTIVE" } });
     fireEvent.click(screen.getByRole("button", { name: "검색" }));
     expect(onSearch).toHaveBeenCalledWith({ status: ["INACTIVE"] });

@@ -15,9 +15,11 @@ export interface UserSearchFilters {
 
 interface UserSearchBarProps {
   onSearch: (filters: UserSearchFilters) => void;
+  /** 상태(활성/차단) 선택 — 계정 목록에서만. 가입 승인 화면은 대기 상태 고정이라 숨긴다 */
+  showStatus?: boolean;
 }
 
-export function UserSearchBar({ onSearch }: UserSearchBarProps) {
+export function UserSearchBar({ onSearch, showStatus = false }: UserSearchBarProps) {
   const [team, setTeam] = useState('');
   const [role, setRole] = useState('');
   const [name, setName] = useState('');
@@ -32,7 +34,7 @@ export function UserSearchBar({ onSearch }: UserSearchBarProps) {
     if (trimmedName) filters.name = trimmedName;
     const trimmedId = id.trim();
     if (trimmedId) filters.id = trimmedId;
-    if (status) filters.status = [status];
+    if (showStatus && status) filters.status = [status];
     return filters;
   };
 
@@ -53,15 +55,17 @@ export function UserSearchBar({ onSearch }: UserSearchBarProps) {
 
   return (
     <SearchBar onSearch={handleSearch} onReset={handleReset}>
-      <SearchSelect
-        value={status}
-        onChange={(e) => setStatus(e.target.value)}
-        aria-label="상태"
-      >
-        <option value="">상태 전체</option>
-        <option value="ACTIVE">활성</option>
-        <option value="INACTIVE">차단</option>
-      </SearchSelect>
+      {showStatus && (
+        <SearchSelect
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          aria-label="상태"
+        >
+          <option value="">상태 전체</option>
+          <option value="ACTIVE">활성</option>
+          <option value="INACTIVE">차단</option>
+        </SearchSelect>
+      )}
       <SearchSelect
         value={team}
         onChange={(e) => setTeam(e.target.value)}

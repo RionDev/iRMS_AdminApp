@@ -106,7 +106,7 @@ export function ActiveUserPage() {
             minWidth: 0,
           }}
         >
-          <UserSearchBar onSearch={setFilters} />
+          <UserSearchBar onSearch={setFilters} showStatus />
           <TableBlock>
             <UserTable
               users={nav.items}
