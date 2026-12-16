@@ -11,6 +11,9 @@ const num = (n: number) => n.toLocaleString("ko-KR");
 /** 오늘 사용이 하루 한도의 이 비율을 넘으면 퍼센트를 붙인다 */
 const NEAR_LIMIT = 0.9;
 
+/** 칸이 많아 좌우 여백을 줄인다 (기본 20px) */
+const tight = { padding: "0 10px" } as const;
+
 export const UNLIMITED_LOCKED_TIP = "시스템 관리자만 바꿀 수 있습니다";
 
 interface ApiKeyAdminTableProps {
@@ -73,25 +76,32 @@ export function ApiKeyAdminTable({ keys, onRevoke, canSetUnlimited, onToggleUnli
   const { theme } = useThemeStore();
   const columns = useMemo<TableColumn<ApiKeyAdminItem>[]>(
     () => [
-      { key: "name", label: "키 이름" },
-      { key: "key_prefix", label: "접두사", render: (k) => `${k.key_prefix}…` },
-      { key: "owner_name", label: "주인", render: (k) => k.owner_name },
       {
-        key: "owner_id",
-        label: "아이디",
-        render: (k) =>
-          k.owner_role === Role.SYSTEM ? (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-              {k.owner_id}
-              <Badge tone="primary">{ROLE_LABEL[Role.SYSTEM]}</Badge>
-            </span>
-          ) : (
-            k.owner_id
-          ),
+        key: "name",
+        label: "키 이름",
+        cellStyle: { ...tight, maxWidth: "200px" },
+        // 접두사는 따로 칸을 두지 않고 마우스를 올리면 보인다 (1440 화면에 칸이 다 들어가게)
+        render: (k) => (
+          <span title={`${k.name} · ${k.key_prefix}…`} style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis" }}>
+            {k.name}
+          </span>
+        ),
+      },
+      {
+        key: "owner",
+        label: "주인",
+        cellStyle: tight,
+        render: (k) => (
+          <span title={k.owner_name} style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+            {k.owner_id}
+            {k.owner_role === Role.SYSTEM && <Badge tone="primary">{ROLE_LABEL[Role.SYSTEM]}</Badge>}
+          </span>
+        ),
       },
       {
         key: "status",
         label: "상태",
+        cellStyle: tight,
         render: (k) => (
           <span style={{ color: k.status === "active" ? theme.colors.text : theme.colors.danger }}>{KEY_STATUS_LABEL[k.status]}</span>
         ),
@@ -99,6 +109,7 @@ export function ApiKeyAdminTable({ keys, onRevoke, canSetUnlimited, onToggleUnli
       {
         key: "limits",
         label: "한도",
+        cellStyle: tight,
         render: (k) =>
           k.unlimited ? (
             <Badge tone="primary">무제한</Badge>
@@ -109,6 +120,7 @@ export function ApiKeyAdminTable({ keys, onRevoke, canSetUnlimited, onToggleUnli
       {
         key: "usage_today",
         label: "오늘 사용",
+        cellStyle: tight,
         render: (k) => {
           const ratio = k.limit_per_day > 0 ? k.usage_today / k.limit_per_day : 0;
           return (
@@ -119,11 +131,17 @@ export function ApiKeyAdminTable({ keys, onRevoke, canSetUnlimited, onToggleUnli
           );
         },
       },
-      { key: "expires_at", label: "만료일", render: (k) => day(k.expires_at, "무기한") },
-      { key: "last_used_at", label: "마지막 사용", render: (k) => (k.last_used_at ? k.last_used_at.slice(0, 16).replace("T", " ") : "-") },
+      { key: "expires_at", label: "만료일", cellStyle: tight, render: (k) => day(k.expires_at, "무기한") },
+      {
+        key: "last_used_at",
+        label: "마지막 사용",
+        cellStyle: tight,
+        render: (k) => (k.last_used_at ? <span title={k.last_used_at.slice(0, 19).replace("T", " ")}>{k.last_used_at.slice(5, 16).replace("T", " ")}</span> : "-"),
+      },
       {
         key: "unlimited",
         label: "무제한",
+        cellStyle: tight,
         render: (k) =>
           k.status === "admin_revoked" ? (
             "—"
@@ -140,6 +158,7 @@ export function ApiKeyAdminTable({ keys, onRevoke, canSetUnlimited, onToggleUnli
       {
         key: "actions",
         label: "",
+        cellStyle: tight,
         render: (k) =>
           k.status === "admin_revoked" ? null : (
             <Button type="button" variant="secondary" style={{ padding: "2px 10px", fontSize: theme.fontSize.sm }} onClick={() => onRevoke(k)}>

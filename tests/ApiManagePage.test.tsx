@@ -123,7 +123,7 @@ describe("ApiManagePage — 키", () => {
   it("폐기 확인 후 revokeKey, 상태 관리자가 폐기", async () => {
     renderPage();
     fireEvent.click(await screen.findByRole("tab", { name: "키" }));
-    expect(await screen.findByText("김철수")).toBeInTheDocument();
+    expect(await screen.findByText("kim@irms")).toBeInTheDocument();
     vi.mocked(svc.getKeys).mockResolvedValue(page([{ ...KEY, status: "admin_revoked" }]));
     fireEvent.click(screen.getByRole("button", { name: "폐기" }));
     const dialog = await screen.findByText(/이 키로 호출하는 프로그램이 바로 막힙니다/);
@@ -135,7 +135,7 @@ describe("ApiManagePage — 키", () => {
   it("검색어로 다시 부른다", async () => {
     renderPage();
     fireEvent.click(await screen.findByRole("tab", { name: "키" }));
-    await screen.findByText("김철수");
+    await screen.findByText("kim@irms");
     fireEvent.change(screen.getByPlaceholderText("키 이름·주인 아이디·이름"), { target: { value: "kim" } });
     fireEvent.submit(screen.getByPlaceholderText("키 이름·주인 아이디·이름").closest("form")!);
     await waitFor(() => expect(svc.getKeys).toHaveBeenLastCalledWith("kim", undefined, undefined, expect.any(Number)));
