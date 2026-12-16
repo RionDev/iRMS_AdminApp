@@ -93,7 +93,7 @@ export interface UsageLogItem {
   code: string | null;
   duration_ms: number;
   ip: string;
-  /** 설정 줄 내용 (무제한 켜기 · 끄기 · 폐기, 누가) */
+  /** 설정 줄 내용 (무제한 키 생성 · 관리자 폐기, 누가 — 예전 무제한 켜기 · 끄기 줄도 남아 있음) */
   note: string | null;
 }
 
