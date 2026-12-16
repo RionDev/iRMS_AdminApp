@@ -27,7 +27,6 @@ vi.mock("../src/services/openapiService", () => ({
   updateEndpoint: vi.fn(),
   getKeys: vi.fn(),
   revokeKey: vi.fn(),
-  setKeyUnlimited: vi.fn(),
   getUsageLogs: vi.fn(),
   getUsageDaily: vi.fn(),
   getUsageKeys: vi.fn(),

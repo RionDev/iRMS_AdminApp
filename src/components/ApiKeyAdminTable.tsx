@@ -14,65 +14,14 @@ const NEAR_LIMIT = 0.9;
 /** 칸이 많아 좌우 여백을 줄인다 (기본 20px) */
 const tight = { padding: "0 10px" } as const;
 
-export const UNLIMITED_LOCKED_TIP = "시스템 관리자만 바꿀 수 있습니다";
-
 interface ApiKeyAdminTableProps {
   keys: ApiKeyAdminItem[];
   onRevoke: (k: ApiKeyAdminItem) => void;
-  /** 무제한 스위치를 바꿀 수 있는지 (기능 openapi_unlimited) — 없으면 흐리게 · 툴팁 */
-  canSetUnlimited: boolean;
-  onToggleUnlimited: (k: ApiKeyAdminItem, on: boolean) => void;
-  /** 바꾸는 중인 키 idx — 그 스위치만 잠근다 */
-  togglingIdx?: number | null;
 }
 
-/** 무제한 켜기 · 끄기 스위치. 못 바꾸면 흐리게, 감싼 span 의 title 로 이유를 보여 준다 (disabled 버튼은 툴팁이 안 뜨는 브라우저가 있다) */
-function UnlimitedSwitch({ on, enabled, busy, label, onChange }: { on: boolean; enabled: boolean; busy: boolean; label: string; onChange: (on: boolean) => void }) {
-  const { theme } = useThemeStore();
-  return (
-    <span title={enabled ? undefined : UNLIMITED_LOCKED_TIP} style={{ display: "inline-flex", opacity: enabled ? 1 : 0.45, cursor: enabled ? undefined : "not-allowed" }}>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={label}
-        disabled={!enabled || busy}
-        onClick={(e) => {
-          e.stopPropagation();
-          onChange(!on);
-        }}
-        style={{
-          position: "relative",
-          width: "40px",
-          height: "22px",
-          borderRadius: "11px",
-          border: "none",
-          padding: 0,
-          background: on ? theme.colors.primary : theme.colors.borderStrong,
-          cursor: enabled && !busy ? "pointer" : "not-allowed",
-          pointerEvents: enabled ? undefined : "none",
-          transition: "background .15s",
-        }}
-      >
-        <span
-          style={{
-            position: "absolute",
-            top: "3px",
-            left: on ? "21px" : "3px",
-            width: "16px",
-            height: "16px",
-            borderRadius: "50%",
-            background: theme.colors.primaryText,
-            transition: "left .15s",
-          }}
-        />
-      </button>
-    </span>
-  );
-}
-
-/** 전체 사용자 키 — 이름·주인·접두사·상태·한도·오늘 사용·만료일·마지막 사용·무제한, 사용 중·만료 키는 폐기 버튼 */
-export function ApiKeyAdminTable({ keys, onRevoke, canSetUnlimited, onToggleUnlimited, togglingIdx = null }: ApiKeyAdminTableProps) {
+/** 전체 사용자 키 — 이름·주인·상태·한도(무제한이면 배지)·오늘 사용·만료일·마지막 사용, 사용 중·만료 키는 폐기 버튼.
+ * 무제한은 키를 만들 때만 정하므로(프로필 → API 키 관리) 여기서는 보기만 한다 */
+export function ApiKeyAdminTable({ keys, onRevoke }: ApiKeyAdminTableProps) {
   const { theme } = useThemeStore();
   const columns = useMemo<TableColumn<ApiKeyAdminItem>[]>(
     () => [
@@ -139,23 +88,6 @@ export function ApiKeyAdminTable({ keys, onRevoke, canSetUnlimited, onToggleUnli
         render: (k) => (k.last_used_at ? <span title={k.last_used_at.slice(0, 19).replace("T", " ")}>{k.last_used_at.slice(5, 16).replace("T", " ")}</span> : "-"),
       },
       {
-        key: "unlimited",
-        label: "무제한",
-        cellStyle: tight,
-        render: (k) =>
-          k.status === "admin_revoked" ? (
-            "—"
-          ) : (
-            <UnlimitedSwitch
-              on={k.unlimited}
-              enabled={canSetUnlimited}
-              busy={togglingIdx === k.idx}
-              label={`${k.name} 무제한`}
-              onChange={(on) => onToggleUnlimited(k, on)}
-            />
-          ),
-      },
-      {
         key: "actions",
         label: "",
         cellStyle: tight,
@@ -167,7 +99,7 @@ export function ApiKeyAdminTable({ keys, onRevoke, canSetUnlimited, onToggleUnli
           ),
       },
     ],
-    [onRevoke, onToggleUnlimited, canSetUnlimited, togglingIdx, theme],
+    [onRevoke, theme],
   );
   return <BaseTable items={keys} columns={columns} rowKey={(k) => k.idx} />;
 }

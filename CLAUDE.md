@@ -22,7 +22,7 @@
 
 - 모든 페이지에 `useAppAccess("/admin")` 적용 — `apps` 테이블의 `/admin` 레코드 `min_role` 기준으로 접근 제어
 - 메뉴·버튼은 기능 권한(`useFeatures("/admin")`, 키는 `src/features.ts`)으로 숨긴다 — 역할을 코드에 고정하지 않는다.
-  `user_view`(계정 목록 — 활성·차단 함께, 상태 검색), `user_approve`(가입 승인), `user_manage`(계정 저장·삭제), `app_manage`(앱 관리), `notice_manage`(공지 — 업데이트 내용·공지사항, BE notice-service), `openapi_manage`(앱 관리 → API 관리 — 공개 API 엔드포인트·전체 키, BE openapi-service), `openapi_unlimited`(키 무제한 스위치 — 기본 시스템 관리자만, 없으면 흐리게·툴팁), `openapi_usage`(API 관리 → 사용 로그 탭). "앱 관리" 그룹은 메뉴가 하나라도 있으면 보인다. 실제 차단은 BE
+  `user_view`(계정 목록 — 활성·차단 함께, 상태 검색), `user_approve`(가입 승인), `user_manage`(계정 저장·삭제), `app_manage`(앱 관리), `notice_manage`(공지 — 업데이트 내용·공지사항, BE notice-service), `openapi_manage`(앱 관리 → API 관리 — 공개 API 엔드포인트·전체 키, BE openapi-service), `openapi_unlimited`(무제한 API 키 만들기 — 이 앱 화면에는 없음. 프로필 → API 키 관리(common `ApiKeyModal`)의 "무제한" 체크로, 기본 시스템 관리자만. API 관리 키 탭은 "한도" 칸에 무제한 배지만 보이고 바꿀 수 없다), `openapi_usage`(API 관리 → 사용 로그 탭). "앱 관리" 그룹은 메뉴가 하나라도 있으면 보인다. 실제 차단은 BE
 - BE `user-service` (포트 8005) 엔드포인트만 대응
 - 독립 실행 시 Vite dev server 포트 3002 사용
 - 시스템 관리자(SYSTEM, role 0)는 DB 에서만 준다 — 계정 목록에 배지로 보이고 상세는 보기만(저장·삭제 없음). 역할 선택지에 없음. 최소 등급 0("시스템 관리자만")은 표시만 하고 잠금, 저장 때 바뀐 칸만 보낸다 (`src/constants/minRole.ts`)
@@ -52,6 +52,5 @@
 | `createNotice` / `updateNotice` / `deleteNotice` | `/api/notice/notices[/:idx]` | POST/PUT/DELETE | notice_manage | notice-service — 받는 사람: 업데이트=앱 1개, 공지=전체/팀 |
 | `getEndpoints` / `updateEndpoint` | `/api/openapi/endpoints[/:idx]` | GET/PUT | openapi_manage | openapi-service — 켜기·최소 등급·팀·이름·검색 최대 건수(업무 상한 없음, DB INT UNSIGNED 까지). 표는 메서드·전체 주소(접속 주소 기준) |
 | `getKeys` / `revokeKey` | `/api/openapi/keys[/:idx]` | GET/DELETE | openapi_manage | openapi-service — 전체 키(`q` 검색, cursor, 한도·오늘 사용·무제한), 관리자 폐기 |
-| `setKeyUnlimited` | `/api/openapi/keys/:idx/unlimited` | PUT `{on}` | openapi_unlimited | openapi-service — 무제한 켜기·끄기 (폐기 키 409) |
 | `getUsageLogs` / `exportUsageLogsCsv` | `/api/openapi/usage/logs[.csv]` | GET | openapi_usage | 호출 기록 cursor 50줄 / CSV 최대 10,000줄 (BOM 없으면 FE 가 붙임) |
 | `getUsageDaily` / `getUsageKeys` | `/api/openapi/usage/daily`, `/usage/keys` | GET | openapi_usage | 일별 합계(그래프·CSV는 FE 에서 BOM) / 기간 키별 합계 |

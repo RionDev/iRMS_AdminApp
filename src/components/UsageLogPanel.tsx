@@ -314,7 +314,7 @@ export function UsageLogPanel({ endpoints }: { endpoints: OpenapiEndpoint[] }) {
           onNext={nav.next}
           loading={nav.loading}
         />
-        <p style={note}>최신순 · 50줄씩. CSV 는 지금 거르기 그대로 최신 10,000줄까지입니다. 설정 변경(무제한 켜기 · 끄기, 폐기)도 같은 기록에 "설정" 줄로 남습니다(결과로 거르면 빠짐).</p>
+        <p style={note}>최신순 · 50줄씩. CSV 는 지금 거르기 그대로 최신 10,000줄까지입니다. 설정 변경(무제한 키 만들기, 폐기)도 같은 기록에 "설정" 줄로 남습니다(결과로 거르면 빠짐).</p>
       </Card>
     </div>
   );

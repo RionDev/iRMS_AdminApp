@@ -39,11 +39,6 @@ export async function revokeKey(idx: number): Promise<void> {
   await apiClient.delete(`/api/openapi/keys/${idx}`);
 }
 
-/** 무제한 켜기 · 끄기 — 시스템 관리자만 (feature openapi_unlimited). 폐기된 키는 409 */
-export async function setKeyUnlimited(idx: number, on: boolean): Promise<void> {
-  await apiClient.put(`/api/openapi/keys/${idx}/unlimited`, { on });
-}
-
 const usageParams = (f: UsageFilters) => ({
   from: f.from,
   to: f.to,

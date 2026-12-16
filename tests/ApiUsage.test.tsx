@@ -40,7 +40,6 @@ vi.mock("../src/services/openapiService", () => ({
   updateEndpoint: vi.fn(),
   getKeys: vi.fn(),
   revokeKey: vi.fn(),
-  setKeyUnlimited: vi.fn(),
   getUsageLogs: vi.fn(),
   getUsageDaily: vi.fn(),
   getUsageKeys: vi.fn(),
@@ -67,7 +66,7 @@ const page = <T,>(items: T[]) => ({ items, next_cursor: null, has_more: false, t
 const LOGS: UsageLogItem[] = [
   { idx: 11, called_at: "2026-12-16T14:02:11.120", key_idx: 1, key_name: "photon-tool", key_prefix: "irms_k_3f9a", user_idx: 1, user_id: "admin", user_name: "시스템", endpoint_key: "pattern_job_create", endpoint_name: "패턴 키 추출 작업", method: "POST", path: "/openapi/v1/pattern-jobs", status: 201, code: null, duration_ms: 1840, ip: "10.0.110.23", kind: 0, note: null },
   { idx: 10, called_at: "2026-12-16T13:55:40.000", key_idx: 2, key_name: "배치 수집", key_prefix: "irms_k_77c0", user_idx: 2, user_id: "kim.lead", user_name: "김리드", endpoint_key: "sample_search", endpoint_name: "샘플 검색", method: "POST", path: "/openapi/v1/samples/search", status: 429, code: "rate_limited", duration_ms: 0, ip: "10.0.100.31", kind: 0, note: null },
-  { idx: 9, called_at: "2026-12-16T12:00:00.000", key_idx: 2, key_name: "배치 수집", key_prefix: "irms_k_77c0", user_idx: 1, user_id: "admin", user_name: "시스템", endpoint_key: null, endpoint_name: null, method: "PUT", path: "/api/openapi/keys/{idx}/unlimited", status: 200, code: null, duration_ms: 0, ip: "10.0.0.1", kind: 1, note: "무제한 켜기 — 시스템 관리자(admin)" },
+  { idx: 9, called_at: "2026-12-16T12:00:00.000", key_idx: 2, key_name: "배치 수집", key_prefix: "irms_k_77c0", user_idx: 1, user_id: "admin", user_name: "시스템", endpoint_key: null, endpoint_name: null, method: "POST", path: "/api/auth/api-keys", status: 200, code: null, duration_ms: 0, ip: "10.0.0.1", kind: 1, note: "무제한 키 생성 — 시스템 관리자(admin)" },
 ];
 
 beforeEach(() => {
@@ -75,7 +74,6 @@ beforeEach(() => {
   chartOptions.length = 0;
   vi.mocked(svc.getEndpoints).mockResolvedValue(EPS);
   vi.mocked(svc.getKeys).mockResolvedValue(page(KEYS));
-  vi.mocked(svc.setKeyUnlimited).mockResolvedValue(undefined);
   vi.mocked(svc.getUsageLogs).mockResolvedValue(page(LOGS));
   vi.mocked(svc.getUsageDaily).mockResolvedValue([
     { day: "2026-12-15", ok: 1880, err: 41, limited: 22 },
@@ -100,11 +98,12 @@ const openKeys = async () => {
   await screen.findByText("배치 수집");
 };
 
-describe("키 탭 — 한도 · 오늘 사용 · 무제한", () => {
-  it("한도 · 오늘 사용 · 무제한 칸, 무제한 키는 '무제한' 배지, 90% 넘으면 퍼센트", async () => {
+describe("키 탭 — 한도 · 오늘 사용 · 무제한(보기만)", () => {
+  it("한도 · 오늘 사용 칸, 무제한 키는 '무제한' 배지, 90% 넘으면 퍼센트", async () => {
     await openKeys();
     const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
-    expect(headers).toEqual(expect.arrayContaining(["한도", "오늘 사용", "무제한"]));
+    expect(headers).toEqual(expect.arrayContaining(["한도", "오늘 사용"]));
+    expect(headers).not.toContain("무제한");
     expect(screen.getByText("무제한", { selector: "[data-badge]" })).toBeInTheDocument();
     expect(screen.getAllByText("분 60 · 일 5,000").length).toBe(2);
     expect(screen.getByText("4,812")).toBeInTheDocument();
@@ -112,27 +111,20 @@ describe("키 탭 — 한도 · 오늘 사용 · 무제한", () => {
     expect(screen.getByText("시스템 관리자", { selector: "[data-badge]" })).toBeInTheDocument();
   });
 
-  it("openapi_unlimited 가 있으면 스위치로 켜고 끈다, 폐기 키는 스위치 없음", async () => {
+  it("무제한 스위치가 없다 — 시스템 관리자도 보기만, 안내는 '만들 때만'", async () => {
     await openKeys();
-    const sws = screen.getAllByRole("switch");
-    expect(sws).toHaveLength(2);
-    expect(sws[0]).toHaveAttribute("aria-checked", "true");
-    expect(sws[1]).toHaveAttribute("aria-checked", "false");
-    expect(sws[1]).not.toBeDisabled();
-    fireEvent.click(sws[1]);
-    await waitFor(() => expect(svc.setKeyUnlimited).toHaveBeenCalledWith(2, true));
-    await waitFor(() => expect(svc.getKeys).toHaveBeenCalledTimes(2));
+    expect(screen.queryAllByRole("switch")).toHaveLength(0);
+    expect(
+      screen.getByText("무제한은 시스템 관리자가 프로필 → API 키 관리에서 키를 만들 때만 정할 수 있습니다. 바꾸려면 폐기하고 새로 만듭니다."),
+    ).toBeInTheDocument();
   });
 
-  it("openapi_unlimited 가 없으면 흐린 스위치 · 툴팁, 눌러도 안 부른다", async () => {
+  it("openapi_unlimited 가 없는 관리자도 같은 화면 (스위치 · 흐린 안내 없음)", async () => {
     can.mockImplementation((k: string) => k !== "openapi_unlimited");
     await openKeys();
-    const sw = screen.getAllByRole("switch")[1];
-    expect(sw).toBeDisabled();
-    expect(sw.closest("[title]")).toHaveAttribute("title", "시스템 관리자만 바꿀 수 있습니다");
-    fireEvent.click(sw);
-    expect(svc.setKeyUnlimited).not.toHaveBeenCalled();
-    expect(screen.getByText(/다른 관리자는 보기만 합니다/)).toBeInTheDocument();
+    expect(screen.queryAllByRole("switch")).toHaveLength(0);
+    expect(screen.queryByText(/다른 관리자는 보기만 합니다/)).not.toBeInTheDocument();
+    expect(screen.getByText(/키를 만들 때만 정할 수 있습니다/)).toBeInTheDocument();
   });
 });
 
@@ -166,7 +158,7 @@ describe("사용 로그 탭", () => {
     expect(within(logTable).getByText("429 rate_limited")).toBeInTheDocument();
     expect(within(logTable).getByText("1.84s")).toBeInTheDocument();
     expect(within(logTable).getByText("설정")).toBeInTheDocument();
-    expect(within(logTable).getByText("무제한 켜기 — 시스템 관리자(admin)")).toBeInTheDocument();
+    expect(within(logTable).getByText("무제한 키 생성 — 시스템 관리자(admin)")).toBeInTheDocument();
   });
 
   it("거르기를 바꾸면 그 조건으로 다시 부른다", async () => {

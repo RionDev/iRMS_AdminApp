@@ -22,7 +22,7 @@ import { EndpointForm } from "../components/EndpointForm";
 import { EndpointTable } from "../components/EndpointTable";
 import { AdminFeature, ADMIN_APP } from "../features";
 import { useAdminNavItems } from "../navigation";
-import { getEndpoints, getKeys, revokeKey, setKeyUnlimited, updateEndpoint } from "../services/openapiService";
+import { getEndpoints, getKeys, revokeKey, updateEndpoint } from "../services/openapiService";
 import type { ApiKeyAdminItem, OpenapiEndpoint, UpdateEndpointRequest } from "../types/openapi";
 
 // 사용 로그는 echarts(약 600KB)를 쓰므로 탭을 열 때 따로 받는다
@@ -32,22 +32,22 @@ type Tab = "endpoints" | "keys" | "logs";
 
 const TABS_H = 40;
 const TABLEBLOCK_PAD_Y = 32;
-/** 키 표 아래 무제한 안내 한 줄 */
+/** 키 표 아래 무제한 안내 한 줄 (보기만 — 만들 때만 정함) */
 const KEY_NOTE_H = 22;
 const OVERHEAD =
   LAYOUT.HEADER_H + LAYOUT.FOOTER_H + LAYOUT.MAIN_PAD_Y + TABS_H + LAYOUT.SEARCHBAR_H + LAYOUT.SEARCHBAR_MARGIN +
   TABLEBLOCK_PAD_Y + TABLE_THEAD_H + LAYOUT.PAGINATION_H + KEY_NOTE_H;
 
 const GUIDE: GuideConfig = {
-  id: "admin/apis@2",
+  id: "admin/apis@3",
   steps: [
     { target: "api-tabs", title: "API · 키 · 사용 로그", body: "공개 API(/openapi/v1)를 누가 쓸 수 있는지는 'API' 에서, 사용자들이 만든 키는 '키' 에서, 누가 언제 불렀는지는 '사용 로그' 에서 봅니다." },
     { target: "api-endpoints", title: "API 켜기·권한·최대 건수", body: "표에 메서드와 전체 주소가 나옵니다. 줄을 누르면 켜고 끄기, 최소 등급, 허용 팀을 바꾸고, 검색에서는 최대 건수도 바꿉니다. 저장하면 다음 호출부터 바로 적용됩니다." },
     { target: "api-keys", title: "전체 키 · 한도", body: "모든 사용자의 키와 한도(분당 · 하루), 오늘 쓴 횟수입니다. 하루 한도의 90%를 넘으면 퍼센트가 붙습니다. 폐기하면 그 키로 바로 호출할 수 없고, 주인 목록에는 '관리자가 폐기' 로 남습니다." },
-    { target: "api-unlimited", title: "무제한", body: "켜면 그 키는 분당 · 하루 한도를 세지 않습니다. 호출은 사용 로그에 그대로 남습니다. 시스템 관리자만 켜고 끌 수 있고, 다른 관리자에게는 흐리게 보입니다." },
+    { target: "api-unlimited", title: "무제한 키", body: "'한도' 칸에 '무제한' 이 붙은 키는 분당 · 하루 한도를 세지 않습니다(호출은 사용 로그에 그대로 남음). 무제한은 시스템 관리자가 프로필 → API 키 관리에서 키를 만들 때만 정할 수 있고, 여기서는 바꿀 수 없습니다. 바꾸려면 폐기하고 새로 만듭니다." },
     { target: "api-usage-filter", title: "사용 로그 거르기", body: "기간, 키, 엔드포인트, 결과(성공 · 오류 · 한도 초과)로 거릅니다. 고르면 그래프와 호출 기록이 바로 바뀝니다." },
     { target: "api-usage-chart", title: "일별 호출", body: "날짜별 성공 · 오류 · 한도 초과 호출 수입니다. CSV 로 받을 수 있습니다. 일별 합계는 90일보다 오래 남습니다." },
-    { target: "api-usage-logs", title: "호출 기록", body: "호출 하나하나(90일 보관)를 최신순 50줄씩 봅니다. 무제한 켜기 · 끄기, 폐기도 '설정' 줄로 남습니다. CSV 는 지금 거르기 그대로 최대 10,000줄입니다." },
+    { target: "api-usage-logs", title: "호출 기록", body: "호출 하나하나(90일 보관)를 최신순 50줄씩 봅니다. 무제한 키 만들기, 폐기도 '설정' 줄로 남습니다. CSV 는 지금 거르기 그대로 최대 10,000줄입니다." },
   ],
 };
 
@@ -64,7 +64,6 @@ export function ApiManagePage() {
   useAppAccess(ADMIN_APP);
   const { can, loaded } = useFeatures(ADMIN_APP);
   const { theme } = useThemeStore();
-  const canSetUnlimited = can(AdminFeature.OPENAPI_UNLIMITED);
   const canUsage = can(AdminFeature.OPENAPI_USAGE);
   const sidebarItems = useAdminNavItems();
   const [tab, setTab] = useState<Tab>("endpoints");
@@ -126,25 +125,6 @@ export function ApiManagePage() {
     }
   };
 
-  const [togglingIdx, setTogglingIdx] = useState<number | null>(null);
-  const [toggleError, setToggleError] = useState<string | null>(null);
-  const toggleUnlimited = useCallback(
-    async (k: ApiKeyAdminItem, on: boolean) => {
-      if (!canSetUnlimited) return;
-      setTogglingIdx(k.idx);
-      setToggleError(null);
-      try {
-        await setKeyUnlimited(k.idx, on);
-        await nav.refresh();
-      } catch (e) {
-        setToggleError(errorText(e));
-      } finally {
-        setTogglingIdx(null);
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [canSetUnlimited, nav.refresh],
-  );
   const openRevoke = useCallback((k: ApiKeyAdminItem) => {
     setRevokeError(null);
     setRevoking(k);
@@ -203,14 +183,7 @@ export function ApiManagePage() {
                 />
               </SearchBar>
               <TableBlock guide="api-keys">
-                <ApiKeyAdminTable
-                  keys={nav.items}
-                  onRevoke={openRevoke}
-                  canSetUnlimited={canSetUnlimited}
-                  onToggleUnlimited={(k, on) => void toggleUnlimited(k, on)}
-                  togglingIdx={togglingIdx}
-                />
-                {toggleError && <p style={{ margin: "8px 0 0", fontSize: theme.fontSize.sm, color: theme.colors.danger }}>{toggleError}</p>}
+                <ApiKeyAdminTable keys={nav.items} onRevoke={openRevoke} />
                 {nav.loading && nav.items.length === 0 && <TableEmptyState>로딩 중...</TableEmptyState>}
                 {!nav.loading && nav.items.length === 0 && <TableEmptyState>키가 없습니다.</TableEmptyState>}
                 <div style={{ marginTop: "auto" }}>
@@ -226,9 +199,7 @@ export function ApiManagePage() {
                   />
                 </div>
                 <p data-guide="api-unlimited" style={{ margin: "4px 0 0", fontSize: theme.fontSize.sm, color: theme.colors.textMuted }}>
-                  {canSetUnlimited
-                    ? "무제한 스위치를 켜면 그 키는 분당 · 하루 한도를 세지 않습니다(호출은 사용 로그에 그대로 남음). 켜고 끈 기록은 사용 로그의 호출 기록에 \"설정\" 줄로 남습니다."
-                    : "무제한 스위치는 시스템 관리자만 바꿀 수 있습니다. 다른 관리자는 보기만 합니다."}
+                  무제한은 시스템 관리자가 프로필 → API 키 관리에서 키를 만들 때만 정할 수 있습니다. 바꾸려면 폐기하고 새로 만듭니다.
                 </p>
               </TableBlock>
             </>

@@ -14,7 +14,7 @@ export const AdminFeature = {
   NOTICE_MANAGE: "notice_manage",
   /** 공개 API 엔드포인트·전체 키 관리 — BE openapi_service (기본 Admin 전용) */
   OPENAPI_MANAGE: "openapi_manage",
-  /** API 키 무제한 켜기 · 끄기 — BE openapi_service (기본 시스템 관리자만, min_role 0) */
+  /** 무제한 API 키 만들기 — 프로필 → API 키 관리(common ApiKeyModal)에서 체크로, BE auth_service 가 확인 (등록은 openapi_service, 기본 시스템 관리자만, min_role 0). 이 앱 화면에서는 쓰지 않는다 */
   OPENAPI_UNLIMITED: "openapi_unlimited",
   /** API 사용 로그 보기 (일별 · 키별 · 호출 기록 · CSV) — BE openapi_service (기본 Admin 이상) */
   OPENAPI_USAGE: "openapi_usage",
