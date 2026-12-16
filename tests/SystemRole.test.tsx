@@ -102,11 +102,21 @@ describe("최소 등급 0 (시스템 관리자 전용)", () => {
     expect(screen.getByText("시스템 관리자만")).toBeInTheDocument();
   });
 
-  it("앱 폼: 0 은 바꿀 수 없게 보이고, 이름만 바꾸면 min_role 을 보내지 않는다", () => {
+  it("앱 폼: 0 인 앱은 모든 칸 · 저장이 잠긴다 (BE 가 바꾸면 403)", () => {
     const onSubmit = vi.fn();
     render(<AppForm app={app0} onSubmit={onSubmit} onDelete={vi.fn()} />);
-    const sel = screen.getByDisplayValue("시스템 관리자만");
-    expect(sel).toBeDisabled();
+    expect(screen.getByDisplayValue("시스템 관리자만")).toBeDisabled();
+    expect(screen.getByDisplayValue("엑스")).toBeDisabled();
+    for (const sel of screen.getAllByRole("combobox")) expect(sel).toBeDisabled();
+    expect(screen.getByRole("button", { name: "저장" })).toBeDisabled();
+    expect(screen.getByText(/DB 에서만 바꿉니다/)).toBeInTheDocument();
+    fireEvent.submit(screen.getByRole("button", { name: "저장" }).closest("form")!);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("앱 폼: 0 이 아니면 이름만 바꿀 때 min_role 을 보내지 않는다", () => {
+    const onSubmit = vi.fn();
+    render(<AppForm app={{ ...app0, min_role: 2 }} onSubmit={onSubmit} onDelete={vi.fn()} />);
     fireEvent.change(screen.getByDisplayValue("엑스"), { target: { value: "엑스2" } });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
     expect(onSubmit).toHaveBeenCalledWith(3, expect.not.objectContaining({ min_role: expect.anything() }));
@@ -117,32 +127,46 @@ describe("최소 등급 0 (시스템 관리자 전용)", () => {
     expect(screen.queryByRole("option", { name: "시스템 관리자만" })).toBeNull();
   });
 
-  it("API 폼: 0 이면 최소 등급 잠금, 저장 때 min_role 을 보내지 않는다", () => {
+  const ep0 = { idx: 1, endpoint_key: "k", method: "GET", path: "/openapi/v1/x", name: "엑스", min_role: 0, team: null, is_active: 1, max_results: 100, updated_at: null };
+
+  it("API 폼: 0 이면 모든 칸 · 저장이 잠긴다", () => {
     const onSubmit = vi.fn();
-    render(
-      <EndpointForm
-        endpoint={{ idx: 1, endpoint_key: "k", method: "GET", path: "/openapi/v1/x", name: "엑스", min_role: 0, team: null, is_active: 1, max_results: null, updated_at: null }}
-        onSubmit={onSubmit}
-      />,
-    );
-    expect(screen.getByLabelText("최소 등급")).toBeDisabled();
+    render(<EndpointForm endpoint={ep0} onSubmit={onSubmit} />);
     expect(screen.getByLabelText("최소 등급")).toHaveDisplayValue("시스템 관리자만");
+    for (const label of ["최소 등급", "이름", "허용 팀", "상태", "검색 최대 건수"]) expect(screen.getByLabelText(label)).toBeDisabled();
+    expect(screen.getByRole("button", { name: "저장" })).toBeDisabled();
+    fireEvent.submit(screen.getByRole("button", { name: "저장" }).closest("form")!);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("API 폼: 0 이 아니면 이름만 바꿀 때 min_role 을 보내지 않는다", () => {
+    const onSubmit = vi.fn();
+    render(<EndpointForm endpoint={{ ...ep0, min_role: 3 }} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText("이름"), { target: { value: "엑스2" } });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
     expect(onSubmit).toHaveBeenCalledWith(1, expect.not.objectContaining({ min_role: expect.anything() }));
   });
 
-  it("기능 권한: 0 인 기능은 최소 등급 잠금, 팀만 바꾸면 team 만 보낸다", async () => {
+  it("기능 권한: 0 인 기능은 최소 등급 · 팀 · 저장 모두 잠금", async () => {
     vi.mocked(appSvc.getAppFeatures).mockResolvedValue([
       { idx: 7, app_path: "/admin", feature_key: "openapi_unlimited", name: "API 키 무제한 설정", min_role: 0, team: "FULL" },
     ] as never);
-    vi.mocked(appSvc.updateAppFeature).mockResolvedValue({ idx: 7, app_path: "/admin", feature_key: "openapi_unlimited", name: "API 키 무제한 설정", min_role: 0, team: "ENGINE" } as never);
     render(<AppFeatureList appIdx={1} />);
     const sel = await screen.findByLabelText("API 키 무제한 설정 최소 등급");
     expect(sel).toBeDisabled();
     expect(sel).toHaveDisplayValue("시스템 관리자만");
-    fireEvent.change(screen.getByLabelText("API 키 무제한 설정 허용 팀"), { target: { value: "ENGINE" } });
+    expect(screen.getByLabelText("API 키 무제한 설정 허용 팀")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "저장" })).toBeDisabled();
+  });
+
+  it("기능 권한: 0 이 아니면 팀만 바꿀 때 team 만 보낸다", async () => {
+    vi.mocked(appSvc.getAppFeatures).mockResolvedValue([
+      { idx: 8, app_path: "/admin", feature_key: "openapi_usage", name: "API 사용 로그", min_role: 1, team: "FULL" },
+    ] as never);
+    vi.mocked(appSvc.updateAppFeature).mockResolvedValue({ idx: 8, app_path: "/admin", feature_key: "openapi_usage", name: "API 사용 로그", min_role: 1, team: "ENGINE" } as never);
+    render(<AppFeatureList appIdx={1} />);
+    fireEvent.change(await screen.findByLabelText("API 사용 로그 허용 팀"), { target: { value: "ENGINE" } });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
-    await waitFor(() => expect(appSvc.updateAppFeature).toHaveBeenCalledWith(7, { team: "ENGINE" }));
+    await waitFor(() => expect(appSvc.updateAppFeature).toHaveBeenCalledWith(8, { team: "ENGINE" }));
   });
 });

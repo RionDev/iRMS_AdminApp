@@ -89,7 +89,7 @@ function FeatureRow({
     setSaving(true);
     setSaved(false);
     try {
-            // 바뀐 칸만 보낸다 — 0(시스템 관리자 전용)은 웹에서 보낼 수 없다 (BE ge=1)
+      // 바뀐 칸만 보낸다 — 0(시스템 관리자 전용)인 행은 모든 칸이 잠겨 있다 (BE 가 바꾸면 403)
       const body: { min_role?: number; team?: AppTeam } = {};
       if (minRole !== String(feature.min_role)) body.min_role = Number(minRole);
       if (team !== feature.team) body.team = team;
@@ -164,6 +164,8 @@ function FeatureRow({
             setSaved(false);
           }}
           style={selectStyle}
+          disabled={systemOnly}
+          title={systemOnly ? "시스템 관리자 전용 — DB 에서만 바꿉니다" : undefined}
         >
           <option value={TEAM_FULL}>전체 팀</option>
           {TEAM_OPTIONS.map((opt) => (
@@ -172,7 +174,7 @@ function FeatureRow({
             </option>
           ))}
         </select>
-        <Button onClick={handleSave} disabled={!isDirty || saving}>
+        <Button onClick={handleSave} disabled={systemOnly || !isDirty || saving}>
           {saving ? "저장 중..." : "저장"}
         </Button>
       </div>

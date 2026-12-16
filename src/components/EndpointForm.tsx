@@ -44,7 +44,8 @@ export function EndpointForm({ endpoint, onSubmit, submitting, error }: Endpoint
     team !== (endpoint.team ?? "FULL") ||
     isActive !== String(endpoint.is_active) ||
     (hasMax && maxResults.trim() !== String(endpoint.max_results));
-  const canSave = dirty && maxValid && name.trim() !== "" && !submitting;
+  // 0(시스템 관리자 전용) 엔드포인트는 모든 칸이 잠겨 있다 — BE 가 값을 바꾸면 403
+  const canSave = !systemOnly && dirty && maxValid && name.trim() !== "" && !submitting;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -54,7 +55,7 @@ export function EndpointForm({ endpoint, onSubmit, submitting, error }: Endpoint
       team: team as TeamType | "FULL",
       is_active: Number(isActive),
     };
-    // 최소 등급은 바뀌었을 때만 — 0(시스템 관리자 전용)은 웹에서 보낼 수 없다 (BE ge=1)
+    // 최소 등급은 바뀌었을 때만 — 0(시스템 관리자 전용)은 웹에서 보낼 수 없다 (BE 403)
     if (minRole !== String(endpoint.min_role)) body.min_role = Number(minRole);
     if (hasMax) body.max_results = Number(maxResults.trim());
     onSubmit(endpoint.idx, body);
@@ -77,7 +78,7 @@ export function EndpointForm({ endpoint, onSubmit, submitting, error }: Endpoint
       </div>
       <div style={row}>
         <label style={label} htmlFor="ep-name">이름</label>
-        <input id="ep-name" style={field} value={name} maxLength={50} onChange={(e) => setName(e.target.value)} />
+        <input id="ep-name" style={field} value={name} maxLength={50} onChange={(e) => setName(e.target.value)} disabled={systemOnly} />
       </div>
       <div style={row}>
         <label style={label} htmlFor="ep-role">최소 등급</label>
@@ -95,7 +96,7 @@ export function EndpointForm({ endpoint, onSubmit, submitting, error }: Endpoint
       </div>
       <div style={row}>
         <label style={label} htmlFor="ep-team">허용 팀</label>
-        <select id="ep-team" style={field} value={team} onChange={(e) => setTeam(e.target.value)}>
+        <select id="ep-team" style={field} value={team} onChange={(e) => setTeam(e.target.value)} disabled={systemOnly}>
           <option value="FULL">전체</option>
           {TEAM_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
@@ -103,7 +104,7 @@ export function EndpointForm({ endpoint, onSubmit, submitting, error }: Endpoint
       </div>
       <div style={row}>
         <label style={label} htmlFor="ep-active">상태</label>
-        <select id="ep-active" style={field} value={isActive} onChange={(e) => setIsActive(e.target.value)}>
+        <select id="ep-active" style={field} value={isActive} onChange={(e) => setIsActive(e.target.value)} disabled={systemOnly}>
           <option value="1">켜짐</option>
           <option value="0">꺼짐</option>
         </select>
@@ -112,7 +113,7 @@ export function EndpointForm({ endpoint, onSubmit, submitting, error }: Endpoint
       {hasMax && (
         <div style={row}>
           <label style={label} htmlFor="ep-max">검색 최대 건수</label>
-          <input id="ep-max" style={field} inputMode="numeric" value={maxResults} onChange={(e) => setMaxResults(e.target.value)} />
+          <input id="ep-max" style={field} inputMode="numeric" value={maxResults} onChange={(e) => setMaxResults(e.target.value)} disabled={systemOnly} />
           <p style={{ ...muted, color: maxValid ? theme.colors.textMuted : theme.colors.danger }}>
             {maxValid
               ? "검색 한 번에 받을 수 있는 최대 건수. limit 을 생략하면 이 값, 더 크게 요청하면 거절합니다."
@@ -120,6 +121,7 @@ export function EndpointForm({ endpoint, onSubmit, submitting, error }: Endpoint
           </p>
         </div>
       )}
+      {systemOnly && <p style={{ ...muted, margin: "0 0 8px" }}>시스템 관리자 전용 엔드포인트는 DB 에서만 바꿉니다.</p>}
       <Button type="submit" disabled={!canSave} style={{ width: "100%" }}>저장</Button>
       {error && <p style={{ ...muted, color: theme.colors.danger }}>{error}</p>}
     </form>

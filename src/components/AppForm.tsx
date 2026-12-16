@@ -50,13 +50,13 @@ export function AppForm({ app, onSubmit, onDelete }: AppFormProps) {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!isDirty) return;
+    if (systemOnly || !isDirty) return;
     const payload: UpdateAppRequest = {
       name,
       team,
       is_active: Number(isActive),
     };
-    // 최소 등급은 바뀌었을 때만 — 0(시스템 관리자 전용)은 웹에서 보낼 수 없다 (BE ge=1)
+    // 최소 등급은 바뀌었을 때만. 0(시스템 관리자 전용)인 앱은 모든 칸이 잠겨 있다 (BE 가 바꾸면 403)
     if (minRole !== initialMinRole) payload.min_role = Number(minRole);
     onSubmit(app.idx, payload);
   };
@@ -86,6 +86,7 @@ export function AppForm({ app, onSubmit, onDelete }: AppFormProps) {
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
+        disabled={systemOnly}
       />
       <div style={{ marginBottom: "12px" }}>
         <label style={labelStyle}>최소 등급</label>
@@ -110,6 +111,8 @@ export function AppForm({ app, onSubmit, onDelete }: AppFormProps) {
           value={team}
           onChange={(e) => setTeam(e.target.value as AppTeam)}
           style={selectStyle}
+          disabled={systemOnly}
+          title={systemOnly ? "시스템 관리자 전용 — DB 에서만 바꿉니다" : undefined}
         >
           <option value={TEAM_FULL}>전체</option>
           {TEAM_OPTIONS.map((opt) => (
@@ -125,6 +128,8 @@ export function AppForm({ app, onSubmit, onDelete }: AppFormProps) {
           value={isActive}
           onChange={(e) => setIsActive(e.target.value)}
           style={selectStyle}
+          disabled={systemOnly}
+          title={systemOnly ? "시스템 관리자 전용 — DB 에서만 바꿉니다" : undefined}
         >
           {ACTIVE_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -134,7 +139,12 @@ export function AppForm({ app, onSubmit, onDelete }: AppFormProps) {
         </select>
       </div>
 
-      <Button type="submit" disabled={!isDirty} style={{ width: "100%" }}>
+      {systemOnly && (
+        <p style={{ margin: "0 0 8px", fontSize: theme.fontSize.sm, color: theme.colors.textMuted }}>
+          시스템 관리자 전용 앱은 DB 에서만 바꿉니다.
+        </p>
+      )}
+      <Button type="submit" disabled={systemOnly || !isDirty} style={{ width: "100%" }}>
         저장
       </Button>
       {isAdmin && (
