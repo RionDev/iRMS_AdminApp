@@ -6,8 +6,10 @@ import { useFeatures } from "@common/hooks/useFeatures";
 import { useThemeStore } from "@common/stores/themeStore";
 import type { VUser } from "@common/types/auth";
 import {
+  ROLE_LABEL,
   ROLE_OPTIONS,
   Role,
+  isAdmin as isAdminRole,
   STATUS_CODE,
   STATUS_OPTIONS,
   Status,
@@ -34,10 +36,10 @@ function formatTimestamp(value: string | null): string {
   return d.toLocaleString();
 }
 
-/** 팀 없음 — Admin·Guest 만 가능 (Lead·Member 는 팀 필수, BE 도 같은 규칙) */
+/** 팀 없음 — Admin(시스템 관리자 포함)·Guest 만 가능 (Lead·Member 는 팀 필수, BE 도 같은 규칙) */
 const NO_TEAM = "";
 type TeamValue = TeamType | typeof NO_TEAM;
-const canHaveNoTeam = (role: RoleType) => role === Role.ADMIN || role === Role.GUEST;
+const canHaveNoTeam = (role: RoleType) => isAdminRole(role) || role === Role.GUEST;
 
 export function UserForm({ user, onSubmit, onDelete }: UserFormProps) {
   const { theme } = useThemeStore();
@@ -62,9 +64,11 @@ export function UserForm({ user, onSubmit, onDelete }: UserFormProps) {
   }, [user]);
 
   const isSelf = currentUser?.sub === user.idx;
-  const isAdmin = currentUser?.role === Role.ADMIN;
+  const isAdmin = isAdminRole(currentUser?.role);
+  // 시스템 관리자 계정은 DB 에서만 바꾼다 — 웹에서는 보기만 (BE 도 403)
+  const isSystemUser = user.role === Role.SYSTEM;
   // 계정 수정·삭제 기능 권한 (admin 앱 → 앱 상세 → 기능 권한). 없으면 저장·삭제를 숨긴다
-  const canManage = useFeatures(ADMIN_APP).can(AdminFeature.USER_MANAGE);
+  const canManage = useFeatures(ADMIN_APP).can(AdminFeature.USER_MANAGE) && !isSystemUser;
   const statusChanged = status !== initialStatus;
   // 팀 없음 선택지는 관리자에게만 (Lead 는 팀원을 팀 밖으로 옮길 수 없다)
   const showNoTeam = isAdmin && canHaveNoTeam(role);
@@ -116,6 +120,7 @@ export function UserForm({ user, onSubmit, onDelete }: UserFormProps) {
         value={name}
         onChange={(e) => setName(e.target.value)}
         required
+        disabled={isSystemUser}
       />
       <div style={{ marginBottom: "12px" }}>
         <label style={labelStyle}>팀</label>
@@ -123,6 +128,7 @@ export function UserForm({ user, onSubmit, onDelete }: UserFormProps) {
           value={team}
           onChange={(e) => setTeam(e.target.value as TeamValue)}
           style={selectStyle}
+          disabled={isSystemUser}
         >
           {(showNoTeam || team === NO_TEAM) && (
             <option value={NO_TEAM}>{showNoTeam ? "(없음)" : "팀을 선택하세요"}</option>
@@ -145,7 +151,9 @@ export function UserForm({ user, onSubmit, onDelete }: UserFormProps) {
           value={role}
           onChange={(e) => setRole(e.target.value as RoleType)}
           style={selectStyle}
+          disabled={isSystemUser}
         >
+          {isSystemUser && <option value={Role.SYSTEM}>{ROLE_LABEL[Role.SYSTEM]}</option>}
           {ROLE_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}
@@ -159,6 +167,7 @@ export function UserForm({ user, onSubmit, onDelete }: UserFormProps) {
           value={status}
           onChange={(e) => setStatus(e.target.value as StatusType)}
           style={selectStyle}
+          disabled={isSystemUser}
         >
           {STATUS_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -192,6 +201,11 @@ export function UserForm({ user, onSubmit, onDelete }: UserFormProps) {
         </Button>
       )}
 
+      {isSystemUser && (
+        <p style={{ margin: "0 0 8px", fontSize: theme.fontSize.sm, color: theme.colors.textMuted }}>
+          시스템 관리자는 웹에서 바꿀 수 없습니다. 바꿀 일이 있으면 DB 에서 합니다.
+        </p>
+      )}
       {canManage && (
         <Button
           type="submit"

@@ -2,7 +2,7 @@ import { BaseTable, type TableColumn } from '@common/components/BaseTable';
 import { Button } from '@common/components/Button';
 import type { VUser } from '@common/types/auth';
 import { useThemeStore } from '@common/stores/themeStore';
-import { ROLE_LABEL } from '@common/types/constants';
+import { ROLE_LABEL, Role } from '@common/types/constants';
 import { useMemo } from 'react';
 
 interface UserTableProps {
@@ -40,7 +40,29 @@ export function UserTable({
       { key: 'name', label: '이름' },
       { key: 'id', label: '아이디' },
       { key: 'team', label: '팀', render: (u) => u.team ?? '(없음)' },
-      { key: 'role', label: '역할', render: (u) => ROLE_LABEL[u.role] ?? u.role },
+      {
+        key: 'role',
+        label: '역할',
+        render: (u) =>
+          u.role === Role.SYSTEM ? (
+            <span
+              data-role-badge
+              title="웹에서 수정 · 삭제할 수 없습니다 (DB 에서만)"
+              style={{
+                display: 'inline-block',
+                padding: '1px 8px',
+                borderRadius: '999px',
+                fontSize: theme.fontSize.sm,
+                color: theme.colors.primary,
+                border: `1px solid ${theme.colors.primary}`,
+              }}
+            >
+              {ROLE_LABEL[u.role]}
+            </span>
+          ) : (
+            ROLE_LABEL[u.role] ?? u.role ?? '-'
+          ),
+      },
     ];
     if (showStatus) {
       cols.push({

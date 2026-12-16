@@ -4,6 +4,7 @@ import { SearchSelect } from "@common/components/SearchSelect";
 import { TEAM_OPTIONS } from "@common/types/constants";
 import { useState } from "react";
 import { TEAM_FULL } from "../types/app";
+import { MIN_ROLE_OPTIONS } from "../constants/minRole";
 
 export interface AppSearchFilters {
   min_role?: number;
@@ -15,14 +16,6 @@ export interface AppSearchFilters {
 interface AppSearchBarProps {
   onSearch: (filters: AppSearchFilters) => void;
 }
-
-/** min_role idx select options. 4=전체. */
-const MIN_ROLE_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: "1", label: "관리자 이상" },
-  { value: "2", label: "리드 이상" },
-  { value: "3", label: "멤버 이상" },
-  { value: "4", label: "전체" },
-];
 
 export function AppSearchBar({ onSearch }: AppSearchBarProps) {
   const [minRole, setMinRole] = useState("");

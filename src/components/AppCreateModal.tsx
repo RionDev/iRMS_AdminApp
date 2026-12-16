@@ -7,20 +7,13 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { createApp } from "../services/appService";
 import { TEAM_FULL, type AdminApp, type AppTeam } from "../types/app";
+import { MIN_ROLE_OPTIONS } from "../constants/minRole";
 
 interface AppCreateModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreated: (app: AdminApp) => void;
 }
-
-/** min_role idx select options. 4=전체. */
-const MIN_ROLE_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: "1", label: "관리자 이상" },
-  { value: "2", label: "리드 이상" },
-  { value: "3", label: "멤버 이상" },
-  { value: "4", label: "전체" },
-];
 
 export function AppCreateModal({ isOpen, onClose, onCreated }: AppCreateModalProps) {
   const { theme } = useThemeStore();

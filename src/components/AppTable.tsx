@@ -1,15 +1,8 @@
 import { BaseTable, type TableColumn } from "@common/components/BaseTable";
 import { TEAM_LABEL, type TeamType } from "@common/types/constants";
 import { useMemo } from "react";
+import { minRoleLabel } from "../constants/minRole";
 import { TEAM_FULL, type AdminApp } from "../types/app";
-
-/** min_role idx → 표시 라벨. 4(GUEST) 는 "전체"로 노출. */
-const MIN_ROLE_LABEL: Record<number, string> = {
-  1: "관리자 이상",
-  2: "리드 이상",
-  3: "멤버 이상",
-  4: "전체",
-};
 
 interface AppTableProps {
   apps: AdminApp[];
@@ -24,7 +17,7 @@ export function AppTable({ apps, onSelect }: AppTableProps) {
       {
         key: "min_role",
         label: "최소 등급",
-        render: (a) => MIN_ROLE_LABEL[a.min_role] ?? a.min_role,
+        render: (a) => minRoleLabel(a.min_role),
       },
       {
         key: "team",

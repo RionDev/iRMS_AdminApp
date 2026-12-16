@@ -2,6 +2,7 @@ import { Button } from "@common/components/Button";
 import { useThemeStore } from "@common/stores/themeStore";
 import { TEAM_OPTIONS, type TeamType } from "@common/types/constants";
 import { type FormEvent, useEffect, useState } from "react";
+import { MIN_ROLE_LABEL, isSystemOnly } from "../constants/minRole";
 import type { OpenapiEndpoint, UpdateEndpointRequest } from "../types/openapi";
 
 /** 사용자가 부를 전체 주소 — 지금 접속한 주소 기준 (운영이면 https://irms.isarc.inca/openapi/...) */
@@ -9,13 +10,6 @@ export const endpointUrl = (e: Pick<OpenapiEndpoint, "path">) => `${window.locat
 
 /** DB 칸 openapi_endpoints.max_results INT UNSIGNED 의 최대값 */
 const MAX_RESULTS_LIMIT = 4294967295;
-
-export const MIN_ROLE_LABEL: Record<number, string> = {
-  1: "관리자 이상",
-  2: "리드 이상",
-  3: "멤버 이상",
-  4: "전체",
-};
 
 interface EndpointFormProps {
   endpoint: OpenapiEndpoint;
@@ -28,6 +22,7 @@ interface EndpointFormProps {
 export function EndpointForm({ endpoint, onSubmit, submitting, error }: EndpointFormProps) {
   const { theme } = useThemeStore();
   const hasMax = endpoint.max_results !== null;
+  const systemOnly = isSystemOnly(endpoint.min_role);
   const [name, setName] = useState(endpoint.name);
   const [minRole, setMinRole] = useState(String(endpoint.min_role));
   const [team, setTeam] = useState<string>(endpoint.team ?? "FULL");
@@ -56,10 +51,11 @@ export function EndpointForm({ endpoint, onSubmit, submitting, error }: Endpoint
     if (!canSave) return;
     const body: UpdateEndpointRequest = {
       name: name.trim(),
-      min_role: Number(minRole),
       team: team as TeamType | "FULL",
       is_active: Number(isActive),
     };
+    // 최소 등급은 바뀌었을 때만 — 0(시스템 관리자 전용)은 웹에서 보낼 수 없다 (BE ge=1)
+    if (minRole !== String(endpoint.min_role)) body.min_role = Number(minRole);
     if (hasMax) body.max_results = Number(maxResults.trim());
     onSubmit(endpoint.idx, body);
   };
@@ -85,7 +81,15 @@ export function EndpointForm({ endpoint, onSubmit, submitting, error }: Endpoint
       </div>
       <div style={row}>
         <label style={label} htmlFor="ep-role">최소 등급</label>
-        <select id="ep-role" style={field} value={minRole} onChange={(e) => setMinRole(e.target.value)}>
+        <select
+          id="ep-role"
+          style={field}
+          value={minRole}
+          onChange={(e) => setMinRole(e.target.value)}
+          disabled={systemOnly}
+          title={systemOnly ? "시스템 관리자 전용 — DB 에서만 바꿉니다" : undefined}
+        >
+          {systemOnly && <option value={minRole}>{MIN_ROLE_LABEL[0]}</option>}
           {[1, 2, 3, 4].map((v) => <option key={v} value={v}>{MIN_ROLE_LABEL[v]}</option>)}
         </select>
       </div>

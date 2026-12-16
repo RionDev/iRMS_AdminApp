@@ -2,24 +2,17 @@ import { Button } from "@common/components/Button";
 import { Input } from "@common/components/Input";
 import { useAuth } from "@common/hooks/useAuth";
 import { useThemeStore } from "@common/stores/themeStore";
-import { Role, TEAM_OPTIONS } from "@common/types/constants";
+import { isAdmin as isAdminRole, TEAM_OPTIONS } from "@common/types/constants";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { TEAM_FULL, type AdminApp, type AppTeam, type UpdateAppRequest } from "../types/app";
+import { MIN_ROLE_OPTIONS, MIN_ROLE_LABEL, isSystemOnly } from "../constants/minRole";
 
 interface AppFormProps {
   app: AdminApp;
   onSubmit: (idx: number, data: UpdateAppRequest) => void;
   onDelete: (idx: number) => void;
 }
-
-/** min_role idx(1:ADMIN, 2:LEAD, 3:MEMBER, 4:GUEST=전체) select options. */
-const MIN_ROLE_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: "1", label: "관리자 이상" },
-  { value: "2", label: "리드 이상" },
-  { value: "3", label: "멤버 이상" },
-  { value: "4", label: "전체" },
-];
 
 /** is_active select options. 1:활성, 0:비활성 */
 const ACTIVE_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
@@ -47,7 +40,8 @@ export function AppForm({ app, onSubmit, onDelete }: AppFormProps) {
     setIsActive(String(app.is_active));
   }, [app]);
 
-  const isAdmin = currentUser?.role === Role.ADMIN;
+  const isAdmin = isAdminRole(currentUser?.role);
+  const systemOnly = isSystemOnly(app.min_role);
   const isDirty =
     name !== app.name ||
     minRole !== initialMinRole ||
@@ -59,10 +53,11 @@ export function AppForm({ app, onSubmit, onDelete }: AppFormProps) {
     if (!isDirty) return;
     const payload: UpdateAppRequest = {
       name,
-      min_role: Number(minRole),
       team,
       is_active: Number(isActive),
     };
+    // 최소 등급은 바뀌었을 때만 — 0(시스템 관리자 전용)은 웹에서 보낼 수 없다 (BE ge=1)
+    if (minRole !== initialMinRole) payload.min_role = Number(minRole);
     onSubmit(app.idx, payload);
   };
 
@@ -98,7 +93,10 @@ export function AppForm({ app, onSubmit, onDelete }: AppFormProps) {
           value={minRole}
           onChange={(e) => setMinRole(e.target.value)}
           style={selectStyle}
+          disabled={systemOnly}
+          title={systemOnly ? "시스템 관리자 전용 — DB 에서만 바꿉니다" : undefined}
         >
+          {systemOnly && <option value={minRole}>{MIN_ROLE_LABEL[0]}</option>}
           {MIN_ROLE_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}

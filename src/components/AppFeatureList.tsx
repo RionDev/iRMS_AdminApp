@@ -3,15 +3,8 @@ import { useThemeStore } from "@common/stores/themeStore";
 import { TEAM_OPTIONS } from "@common/types/constants";
 import { useEffect, useState } from "react";
 import { getAppFeatures, updateAppFeature } from "../services/appService";
+import { MIN_ROLE_LABEL, MIN_ROLE_OPTIONS, isSystemOnly } from "../constants/minRole";
 import { TEAM_FULL, type AppFeature, type AppTeam } from "../types/app";
-
-/** 기능 최소 등급 options. 1:ADMIN … 4:GUEST(전체) */
-const MIN_ROLE_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: "1", label: "관리자 이상" },
-  { value: "2", label: "리드 이상" },
-  { value: "3", label: "멤버 이상" },
-  { value: "4", label: "전체" },
-];
 
 interface AppFeatureListProps {
   appIdx: number;
@@ -89,13 +82,18 @@ function FeatureRow({
   }, [feature]);
 
   const isDirty = minRole !== String(feature.min_role) || team !== feature.team;
+  const systemOnly = isSystemOnly(feature.min_role);
 
   const handleSave = async () => {
     if (!isDirty || saving) return;
     setSaving(true);
     setSaved(false);
     try {
-      const updated = await updateAppFeature(feature.idx, { min_role: Number(minRole), team });
+            // 바뀐 칸만 보낸다 — 0(시스템 관리자 전용)은 웹에서 보낼 수 없다 (BE ge=1)
+      const body: { min_role?: number; team?: AppTeam } = {};
+      if (minRole !== String(feature.min_role)) body.min_role = Number(minRole);
+      if (team !== feature.team) body.team = team;
+      const updated = await updateAppFeature(feature.idx, body);
       onSaved(updated);
       setSaved(true);
     } catch {
@@ -148,7 +146,10 @@ function FeatureRow({
             setSaved(false);
           }}
           style={selectStyle}
+          disabled={systemOnly}
+          title={systemOnly ? "시스템 관리자 전용 — DB 에서만 바꿉니다" : undefined}
         >
+          {systemOnly && <option value={minRole}>{MIN_ROLE_LABEL[0]}</option>}
           {MIN_ROLE_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}
