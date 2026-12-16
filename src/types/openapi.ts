@@ -1,4 +1,4 @@
-import type { TeamType } from "@common/types/constants";
+import type { RoleType, TeamType } from "@common/types/constants";
 
 /** 공개 API 엔드포인트 (BE openapi-service /api/openapi/endpoints) */
 export interface OpenapiEndpoint {
@@ -42,6 +42,19 @@ export interface ApiKeyAdminItem {
   expires_at: string | null;
   last_used_at: string | null;
   status: ApiKeyAdminStatus;
+  /** 주인 역할 (있으면 배지로) */
+  owner_role?: RoleType | null;
+  /** 무제한 — 분당 · 하루 한도를 세지 않는다 (시스템 관리자만 켜고 끈다) */
+  unlimited: boolean;
+  /** 오늘(서버 날짜) 호출 수 — 하루 한도와 같은 기준 */
+  usage_today: number;
+  /** 이 키에 적용되는 한도 (주인 역할 기준) */
+  limits: ApiKeyLimits;
+}
+
+export interface ApiKeyLimits {
+  per_minute: number;
+  per_day: number;
 }
 
 export const KEY_STATUS_LABEL: Record<ApiKeyAdminStatus, string> = {
@@ -49,3 +62,54 @@ export const KEY_STATUS_LABEL: Record<ApiKeyAdminStatus, string> = {
   expired: "만료",
   admin_revoked: "관리자가 폐기",
 };
+
+/** 사용 로그 결과 거르기 — ok: 2xx · 3xx, error: 4xx · 5xx(429 제외), limited: 429 */
+export type UsageResult = "ok" | "error" | "limited";
+
+/** 사용 로그 거르기 (날짜는 YYYY-MM-DD, 둘 다 포함) */
+export interface UsageFilters {
+  from: string;
+  to: string;
+  key_idx?: number;
+  endpoint_key?: string;
+  result?: UsageResult;
+}
+
+/** 호출 기록 한 줄 (BE api_call_log). kind 0 호출 · 1 설정 변경 */
+export interface UsageLogItem {
+  idx: number;
+  called_at: string;
+  key_idx: number | null;
+  key_name: string | null;
+  owner_id: string | null;
+  endpoint_key: string | null;
+  method: string;
+  /** 경로 틀 — /openapi/v1/pattern-jobs/{job_id} */
+  path: string;
+  status: number;
+  /** rate_limited · forbidden 등 */
+  code: string | null;
+  duration_ms: number;
+  ip: string;
+  kind: number;
+  /** 설정 줄 내용 (무제한 켜기 · 끄기 · 폐기, 누가) */
+  note: string | null;
+}
+
+/** 일별 합계 (BE api_call_daily 를 날짜별로 더한 값) */
+export interface UsageDailyItem {
+  day: string;
+  ok: number;
+  err: number;
+  limited: number;
+}
+
+/** 기간 키별 합계 */
+export interface UsageKeyItem {
+  key_idx: number;
+  key_name: string;
+  owner_id: string;
+  ok: number;
+  err: number;
+  limited: number;
+}

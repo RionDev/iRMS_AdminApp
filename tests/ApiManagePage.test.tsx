@@ -27,6 +27,11 @@ vi.mock("../src/services/openapiService", () => ({
   updateEndpoint: vi.fn(),
   getKeys: vi.fn(),
   revokeKey: vi.fn(),
+  setKeyUnlimited: vi.fn(),
+  getUsageLogs: vi.fn(),
+  getUsageDaily: vi.fn(),
+  getUsageKeys: vi.fn(),
+  exportUsageLogsCsv: vi.fn(),
 }));
 
 import { AppForm } from "../src/components/AppForm";
@@ -42,6 +47,7 @@ const EPS: OpenapiEndpoint[] = [
 const KEY: ApiKeyAdminItem = {
   idx: 9, name: "수집기", key_prefix: "irms_abcdefg", owner_idx: 5, owner_id: "kim@irms", owner_name: "김철수",
   owner_team: "ENGINE", created_at: "2026-12-01T10:00:00", expires_at: null, last_used_at: null, status: "active",
+  unlimited: false, usage_today: 0, limits: { per_minute: 60, per_day: 5000 },
 };
 const page = (items: ApiKeyAdminItem[]) => ({ items, next_cursor: null, has_more: false, total: items.length, total_capped: false, snapshot_idx: 9 });
 
