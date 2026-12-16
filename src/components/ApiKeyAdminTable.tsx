@@ -103,14 +103,14 @@ export function ApiKeyAdminTable({ keys, onRevoke, canSetUnlimited, onToggleUnli
           k.unlimited ? (
             <Badge tone="primary">무제한</Badge>
           ) : (
-            <Badge tone="muted">{`분 ${num(k.limits.per_minute)} · 일 ${num(k.limits.per_day)}`}</Badge>
+            <Badge tone="muted">{`분 ${num(k.limit_per_minute)} · 일 ${num(k.limit_per_day)}`}</Badge>
           ),
       },
       {
         key: "usage_today",
         label: "오늘 사용",
         render: (k) => {
-          const ratio = k.limits.per_day > 0 ? k.usage_today / k.limits.per_day : 0;
+          const ratio = k.limit_per_day > 0 ? k.usage_today / k.limit_per_day : 0;
           return (
             <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontVariantNumeric: "tabular-nums" }}>
               <span>{num(k.usage_today)}</span>

@@ -41,6 +41,9 @@ export function daysBetween(from: string, to: string): string[] {
   return out;
 }
 
+/** 키 이름 — 모르는 키(key_idx null · 0), 지워진 키(이름 null) */
+const keyLabel = (idx: number | null, name: string | null) => name ?? (idx ? `지워진 키 #${idx}` : "모르는 키");
+
 const RESULT_OPTIONS: ReadonlyArray<{ value: UsageResult; label: string }> = [
   { value: "ok", label: "성공" },
   { value: "error", label: "오류(4xx · 5xx)" },
@@ -131,13 +134,13 @@ export function UsageLogPanel({ endpoints }: { endpoints: OpenapiEndpoint[] }) {
   useEffect(() => {
     if (!rangeOk) return undefined;
     let alive = true;
-    getUsageKeys({ from, to })
+    getUsageKeys({ from, to, endpoint_key: filters.endpoint_key })
       .then((items) => alive && setKeyTotals(items))
       .catch(() => alive && setLoadError("사용 로그를 불러오지 못했습니다."));
     return () => {
       alive = false;
     };
-  }, [from, to, rangeOk]);
+  }, [from, to, filters.endpoint_key, rangeOk]);
 
   // ── 호출 기록 ──
   const fetcher = useCallback(
@@ -188,9 +191,9 @@ export function UsageLogPanel({ endpoints }: { endpoints: OpenapiEndpoint[] }) {
   // ── 표 ──
   const keyColumns = useMemo<TableColumn<UsageKeyItem>[]>(
     () => [
-      { key: "key_name", label: "키" },
-      { key: "owner_id", label: "주인" },
-      { key: "total", label: "호출", render: (k) => num(k.ok + k.err + k.limited) },
+      { key: "key_name", label: "키", render: (k) => keyLabel(k.key_idx, k.key_name) },
+      { key: "owner_id", label: "주인", render: (k) => k.owner_id ?? "-" },
+      { key: "total", label: "호출", render: (k) => num(k.total) },
       { key: "ok", label: "성공", render: (k) => num(k.ok) },
       { key: "err", label: "오류", render: (k) => num(k.err) },
       { key: "limited", label: "한도 초과", render: (k) => num(k.limited) },
@@ -201,8 +204,9 @@ export function UsageLogPanel({ endpoints }: { endpoints: OpenapiEndpoint[] }) {
   const logColumns = useMemo<TableColumn<UsageLogItem>[]>(
     () => [
       { key: "called_at", label: "시각", render: (r) => r.called_at.slice(5, 19).replace("T", " ") },
-      { key: "key_name", label: "키", render: (r) => r.key_name ?? "-" },
-      { key: "owner_id", label: "주인", render: (r) => r.owner_id ?? "-" },
+      { key: "key_name", label: "키", render: (r) => keyLabel(r.key_idx, r.key_name) },
+      // 호출 줄은 키 주인, 설정 줄은 바꾼 사람
+      { key: "user_id", label: "사용자", render: (r) => r.user_id ?? "-" },
       { key: "method", label: "메서드", render: (r) => (r.kind === 1 ? <Badge tone="primary">설정</Badge> : r.method) },
       {
         key: "path",
@@ -254,7 +258,7 @@ export function UsageLogPanel({ endpoints }: { endpoints: OpenapiEndpoint[] }) {
             <option value="">키 전체</option>
             {(keyTotals ?? []).map((k) => (
               <option key={k.key_idx} value={k.key_idx}>
-                {k.key_name} ({k.owner_id})
+                {keyLabel(k.key_idx, k.key_name)}{k.owner_id ? ` (${k.owner_id})` : ""}
               </option>
             ))}
           </SearchSelect>
@@ -310,7 +314,7 @@ export function UsageLogPanel({ endpoints }: { endpoints: OpenapiEndpoint[] }) {
           onNext={nav.next}
           loading={nav.loading}
         />
-        <p style={note}>최신순 · 50줄씩. CSV 는 지금 거르기 그대로 최대 10,000줄입니다. 설정 변경(무제한 켜기 · 끄기, 폐기)도 같은 기록에 "설정" 줄로 남습니다.</p>
+        <p style={note}>최신순 · 50줄씩. CSV 는 지금 거르기 그대로 최신 10,000줄까지입니다. 설정 변경(무제한 켜기 · 끄기, 폐기)도 같은 기록에 "설정" 줄로 남습니다(결과로 거르면 빠짐).</p>
       </Card>
     </div>
   );

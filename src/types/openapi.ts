@@ -42,19 +42,15 @@ export interface ApiKeyAdminItem {
   expires_at: string | null;
   last_used_at: string | null;
   status: ApiKeyAdminStatus;
-  /** 주인 역할 (있으면 배지로) */
-  owner_role?: RoleType | null;
+  /** 주인 역할 (배지용) */
+  owner_role: RoleType | null;
   /** 무제한 — 분당 · 하루 한도를 세지 않는다 (시스템 관리자만 켜고 끈다) */
   unlimited: boolean;
-  /** 오늘(서버 날짜) 호출 수 — 하루 한도와 같은 기준 */
+  /** 오늘(KST) 셈한 호출 수 — 한도로 거절된 호출 제외, 무제한 동안도 셈 */
   usage_today: number;
-  /** 이 키에 적용되는 한도 (주인 역할 기준) */
-  limits: ApiKeyLimits;
-}
-
-export interface ApiKeyLimits {
-  per_minute: number;
-  per_day: number;
+  /** 주인 역할 기준 한도 (무제한이면 화면은 "무제한") */
+  limit_per_minute: number;
+  limit_per_day: number;
 }
 
 export const KEY_STATUS_LABEL: Record<ApiKeyAdminStatus, string> = {
@@ -75,14 +71,20 @@ export interface UsageFilters {
   result?: UsageResult;
 }
 
-/** 호출 기록 한 줄 (BE api_call_log). kind 0 호출 · 1 설정 변경 */
+/** 호출 기록 한 줄 (BE api_call_log). kind 0 호출 · 1 설정.
+ * user_* 는 호출 줄이면 키 주인, 설정 줄이면 바꾼 사람. 모르는 키면 key_* · user_* 모두 null */
 export interface UsageLogItem {
   idx: number;
   called_at: string;
+  kind: number;
   key_idx: number | null;
   key_name: string | null;
-  owner_id: string | null;
+  key_prefix: string | null;
+  user_idx: number | null;
+  user_id: string | null;
+  user_name: string | null;
   endpoint_key: string | null;
+  endpoint_name: string | null;
   method: string;
   /** 경로 틀 — /openapi/v1/pattern-jobs/{job_id} */
   path: string;
@@ -91,7 +93,6 @@ export interface UsageLogItem {
   code: string | null;
   duration_ms: number;
   ip: string;
-  kind: number;
   /** 설정 줄 내용 (무제한 켜기 · 끄기 · 폐기, 누가) */
   note: string | null;
 }
@@ -104,11 +105,15 @@ export interface UsageDailyItem {
   limited: number;
 }
 
-/** 기간 키별 합계 */
+/** 기간 키별 합계 (total 많은 순). key_idx 0 = 모르는 키 (나머지 칸 null) */
 export interface UsageKeyItem {
   key_idx: number;
-  key_name: string;
-  owner_id: string;
+  key_name: string | null;
+  key_prefix: string | null;
+  owner_idx: number | null;
+  owner_id: string | null;
+  owner_name: string | null;
+  total: number;
   ok: number;
   err: number;
   limited: number;

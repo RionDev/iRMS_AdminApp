@@ -57,7 +57,7 @@ const EPS: OpenapiEndpoint[] = [
   { idx: 1, endpoint_key: "sample_search", method: "POST", path: "/openapi/v1/samples/search", name: "샘플 검색", min_role: 4, team: null, is_active: 1, max_results: 1000, updated_at: null },
   { idx: 2, endpoint_key: "pattern_job_create", method: "POST", path: "/openapi/v1/pattern-jobs", name: "패턴 키 추출 작업", min_role: 3, team: null, is_active: 1, max_results: null, updated_at: null },
 ];
-const base = { owner_team: null, created_at: "2026-12-01T10:00:00", expires_at: null, last_used_at: "2026-12-16T14:02:00", limits: { per_minute: 60, per_day: 5000 } } as const;
+const base = { owner_team: null, created_at: "2026-12-01T10:00:00", expires_at: null, last_used_at: "2026-12-16T14:02:00", limit_per_minute: 60, limit_per_day: 5000 } as const;
 const KEYS: ApiKeyAdminItem[] = [
   { ...base, idx: 1, name: "photon-tool", key_prefix: "irms_k_3f9a", owner_idx: 1, owner_id: "admin", owner_name: "시스템", owner_role: "SYSTEM", status: "active", unlimited: true, usage_today: 1284 },
   { ...base, idx: 2, name: "배치 수집", key_prefix: "irms_k_77c0", owner_idx: 2, owner_id: "kim.lead", owner_name: "김리드", owner_role: "LEAD", status: "active", unlimited: false, usage_today: 4812 },
@@ -65,9 +65,9 @@ const KEYS: ApiKeyAdminItem[] = [
 ];
 const page = <T,>(items: T[]) => ({ items, next_cursor: null, has_more: false, total: items.length, total_capped: false, snapshot_idx: 9 });
 const LOGS: UsageLogItem[] = [
-  { idx: 11, called_at: "2026-12-16T14:02:11.120", key_idx: 1, key_name: "photon-tool", owner_id: "admin", endpoint_key: "pattern_job_create", method: "POST", path: "/openapi/v1/pattern-jobs", status: 201, code: null, duration_ms: 1840, ip: "10.0.110.23", kind: 0, note: null },
-  { idx: 10, called_at: "2026-12-16T13:55:40.000", key_idx: 2, key_name: "배치 수집", owner_id: "kim.lead", endpoint_key: "sample_search", method: "POST", path: "/openapi/v1/samples/search", status: 429, code: "rate_limited", duration_ms: 0, ip: "10.0.100.31", kind: 0, note: null },
-  { idx: 9, called_at: "2026-12-16T12:00:00.000", key_idx: 2, key_name: "배치 수집", owner_id: "kim.lead", endpoint_key: null, method: "PUT", path: "/api/openapi/keys/2/unlimited", status: 200, code: null, duration_ms: 0, ip: "10.0.0.1", kind: 1, note: "무제한 켜기 (admin)" },
+  { idx: 11, called_at: "2026-12-16T14:02:11.120", key_idx: 1, key_name: "photon-tool", key_prefix: "irms_k_3f9a", user_idx: 1, user_id: "admin", user_name: "시스템", endpoint_key: "pattern_job_create", endpoint_name: "패턴 키 추출 작업", method: "POST", path: "/openapi/v1/pattern-jobs", status: 201, code: null, duration_ms: 1840, ip: "10.0.110.23", kind: 0, note: null },
+  { idx: 10, called_at: "2026-12-16T13:55:40.000", key_idx: 2, key_name: "배치 수집", key_prefix: "irms_k_77c0", user_idx: 2, user_id: "kim.lead", user_name: "김리드", endpoint_key: "sample_search", endpoint_name: "샘플 검색", method: "POST", path: "/openapi/v1/samples/search", status: 429, code: "rate_limited", duration_ms: 0, ip: "10.0.100.31", kind: 0, note: null },
+  { idx: 9, called_at: "2026-12-16T12:00:00.000", key_idx: 2, key_name: "배치 수집", key_prefix: "irms_k_77c0", user_idx: 1, user_id: "admin", user_name: "시스템", endpoint_key: null, endpoint_name: null, method: "PUT", path: "/api/openapi/keys/{idx}/unlimited", status: 200, code: null, duration_ms: 0, ip: "10.0.0.1", kind: 1, note: "무제한 켜기 — 시스템 관리자(admin)" },
 ];
 
 beforeEach(() => {
@@ -82,8 +82,9 @@ beforeEach(() => {
     { day: "2026-12-16", ok: 1610, err: 25, limited: 6 },
   ]);
   vi.mocked(svc.getUsageKeys).mockResolvedValue([
-    { key_idx: 1, key_name: "photon-tool", owner_id: "admin", ok: 4902, err: 18, limited: 0 },
-    { key_idx: 2, key_name: "배치 수집", owner_id: "kim.lead", ok: 2150, err: 29, limited: 32 },
+    { key_idx: 1, key_name: "photon-tool", key_prefix: "irms_k_3f9a", owner_idx: 1, owner_id: "admin", owner_name: "시스템", total: 4920, ok: 4902, err: 18, limited: 0 },
+    { key_idx: 2, key_name: "배치 수집", key_prefix: "irms_k_77c0", owner_idx: 2, owner_id: "kim.lead", owner_name: "김리드", total: 2211, ok: 2150, err: 29, limited: 32 },
+    { key_idx: 0, key_name: null, key_prefix: null, owner_idx: null, owner_id: null, owner_name: null, total: 1, ok: 0, err: 1, limited: 0 },
   ]);
   vi.mocked(svc.exportUsageLogsCsv).mockResolvedValue({ blob: new Blob(["a"]), filename: "x.csv" });
 });
@@ -159,12 +160,13 @@ describe("사용 로그 탭", () => {
     const keyTable = (await screen.findByText("키별 합계 (기간)")).closest("section")!;
     expect(within(keyTable).getByText("2,211")).toBeInTheDocument();
     expect(within(keyTable).getByText("4,920")).toBeInTheDocument();
+    expect(within(keyTable).getByText("모르는 키")).toBeInTheDocument();
     const logTable = screen.getByText("호출 기록").closest("section")!;
     expect(within(logTable).getByText("/openapi/v1/pattern-jobs")).toBeInTheDocument();
     expect(within(logTable).getByText("429 rate_limited")).toBeInTheDocument();
     expect(within(logTable).getByText("1.84s")).toBeInTheDocument();
     expect(within(logTable).getByText("설정")).toBeInTheDocument();
-    expect(within(logTable).getByText("무제한 켜기 (admin)")).toBeInTheDocument();
+    expect(within(logTable).getByText("무제한 켜기 — 시스템 관리자(admin)")).toBeInTheDocument();
   });
 
   it("거르기를 바꾸면 그 조건으로 다시 부른다", async () => {
@@ -179,7 +181,8 @@ describe("사용 로그 탭", () => {
     fireEvent.change(screen.getByLabelText("엔드포인트"), { target: { value: "sample_search" } });
     await waitFor(() => expect(svc.getUsageLogs).toHaveBeenLastCalledWith(expect.objectContaining({ endpoint_key: "sample_search", key_idx: 2 }), undefined, undefined, 50));
     fireEvent.change(screen.getByLabelText("시작일"), { target: { value: "2026-12-01" } });
-    await waitFor(() => expect(svc.getUsageKeys).toHaveBeenLastCalledWith(expect.objectContaining({ from: "2026-12-01" })));
+    await waitFor(() => expect(svc.getUsageKeys).toHaveBeenLastCalledWith(expect.objectContaining({ from: "2026-12-01", endpoint_key: "sample_search" })));
+    expect(vi.mocked(svc.getUsageDaily).mock.calls.at(-1)![0]).not.toHaveProperty("result");
   });
 
   it("CSV — 일별은 화면 데이터로(BOM), 호출 기록은 서버 CSV", async () => {

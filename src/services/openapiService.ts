@@ -65,15 +65,19 @@ export async function getUsageLogs(
   return res.data;
 }
 
-/** 일별 합계 — 기간 안 날짜별 성공 · 오류 · 한도 초과 */
-export async function getUsageDaily(f: UsageFilters): Promise<UsageDailyItem[]> {
-  const res = await apiClient.get<{ items: UsageDailyItem[] }>("/api/openapi/usage/daily", { params: usageParams(f) });
+/** 일별 합계 — 기간 모든 날(빈 날 0) 성공 · 오류 · 한도 초과. 결과 거르기는 없다 */
+export async function getUsageDaily(f: Omit<UsageFilters, "result">): Promise<UsageDailyItem[]> {
+  const res = await apiClient.get<{ items: UsageDailyItem[] }>("/api/openapi/usage/daily", {
+    params: { from: f.from, to: f.to, key_idx: f.key_idx, endpoint_key: f.endpoint_key || undefined },
+  });
   return res.data.items;
 }
 
-/** 기간 키별 합계 (키 · 엔드포인트 · 결과 거르기는 쓰지 않는다 — 키 고르기 목록도 여기서) */
-export async function getUsageKeys(f: Pick<UsageFilters, "from" | "to">): Promise<UsageKeyItem[]> {
-  const res = await apiClient.get<{ items: UsageKeyItem[] }>("/api/openapi/usage/keys", { params: { from: f.from, to: f.to } });
+/** 기간 키별 합계 (엔드포인트 거르기만 쓴다 — 키 고르기 목록도 여기서) */
+export async function getUsageKeys(f: Pick<UsageFilters, "from" | "to" | "endpoint_key">): Promise<UsageKeyItem[]> {
+  const res = await apiClient.get<{ items: UsageKeyItem[] }>("/api/openapi/usage/keys", {
+    params: { from: f.from, to: f.to, endpoint_key: f.endpoint_key || undefined },
+  });
   return res.data.items;
 }
 
@@ -91,7 +95,7 @@ function nameFromDisposition(header: unknown): string | null {
   return plain ? plain[1].trim() : null;
 }
 
-/** 호출 기록 CSV — 지금 거르기 그대로, 서버가 최대 10,000줄 */
+/** 호출 기록 CSV — 지금 거르기 그대로, 서버가 최신 10,000줄까지 (UTF-8 BOM 포함) */
 export async function exportUsageLogsCsv(f: UsageFilters): Promise<{ blob: Blob; filename: string }> {
   const res = await apiClient.get<Blob>("/api/openapi/usage/logs.csv", {
     params: usageParams(f),
