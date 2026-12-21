@@ -56,7 +56,7 @@ const EPS: OpenapiEndpoint[] = [
   { idx: 1, endpoint_key: "sample_search", method: "POST", path: "/openapi/v1/samples/search", name: "샘플 검색", min_role: 4, team: null, is_active: 1, max_results: 1000, updated_at: null },
   { idx: 2, endpoint_key: "pattern_job_create", method: "POST", path: "/openapi/v1/pattern-jobs", name: "패턴 키 추출 작업", min_role: 3, team: null, is_active: 1, max_results: null, updated_at: null },
 ];
-const base = { owner_team: null, created_at: "2026-12-01T10:00:00", expires_at: null, last_used_at: "2026-12-16T14:02:00", limit_per_minute: 60, limit_per_day: 5000 } as const;
+const base = { owner_team: null, created_at: "2026-12-01T10:00:00", expires_at: null, last_used_at: "2026-12-16T14:02:00", limit_per_minute: 60, limit_per_day: 5000, endpoints: ["샘플 검색"], endpoints_all: false } as const;
 const KEYS: ApiKeyAdminItem[] = [
   { ...base, idx: 1, name: "photon-tool", key_prefix: "irms_k_3f9a", owner_idx: 1, owner_id: "admin", owner_name: "시스템", owner_role: "SYSTEM", status: "active", unlimited: true, usage_today: 1284 },
   { ...base, idx: 2, name: "배치 수집", key_prefix: "irms_k_77c0", owner_idx: 2, owner_id: "kim.lead", owner_name: "김리드", owner_role: "LEAD", status: "active", unlimited: false, usage_today: 4812 },
@@ -115,7 +115,7 @@ describe("키 탭 — 한도 · 오늘 사용 · 무제한(보기만)", () => {
     await openKeys();
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
     expect(
-      screen.getByText("무제한은 시스템 관리자가 프로필 → API 키 관리에서 키를 만들 때만 정합니다. 여기서는 바꿀 수 없고, 바꾸려면 폐기하고 새로 만듭니다."),
+      screen.getByText("무제한과 쓸 수 있는 API 는 프로필 → API 키 관리에서 키를 만들 때 정합니다. 여기서는 바꿀 수 없고, 바꾸려면 폐기하고 새로 만듭니다."),
     ).toBeInTheDocument();
   });
 
@@ -124,7 +124,7 @@ describe("키 탭 — 한도 · 오늘 사용 · 무제한(보기만)", () => {
     await openKeys();
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
     expect(screen.queryByText(/다른 관리자는 보기만 합니다/)).not.toBeInTheDocument();
-    expect(screen.getByText(/키를 만들 때만 정합니다/)).toBeInTheDocument();
+    expect(screen.getByText(/키를 만들 때 정합니다/)).toBeInTheDocument();
   });
 });
 

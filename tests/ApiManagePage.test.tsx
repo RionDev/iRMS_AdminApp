@@ -48,6 +48,7 @@ const KEY: ApiKeyAdminItem = {
   idx: 9, name: "수집기", key_prefix: "irms_abcdefg", owner_idx: 5, owner_id: "kim@irms", owner_name: "김철수",
   owner_team: "ENGINE", created_at: "2026-12-01T10:00:00", expires_at: null, last_used_at: null, status: "active",
   owner_role: "MEMBER", unlimited: false, usage_today: 0, limit_per_minute: 60, limit_per_day: 5000,
+  endpoints: ["샘플 검색", "샘플 다운로드"], endpoints_all: false,
 };
 const page = (items: ApiKeyAdminItem[]) => ({ items, next_cursor: null, has_more: false, total: items.length, total_capped: false, snapshot_idx: 9 });
 
@@ -130,6 +131,20 @@ describe("ApiManagePage — 키", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "폐기" }));
     await waitFor(() => expect(svc.revokeKey).toHaveBeenCalledWith(9));
     expect(await screen.findByText("관리자가 폐기")).toBeInTheDocument();
+  });
+
+  it("쓸 수 있는 API 칸 — 이름, 모두면 전체, 없으면 없음", async () => {
+    vi.mocked(svc.getKeys).mockResolvedValue(page([
+      KEY,
+      { ...KEY, idx: 8, name: "옛 키", endpoints: ["샘플 검색", "샘플 다운로드"], endpoints_all: true },
+      { ...KEY, idx: 7, name: "빈 키", endpoints: [] },
+    ]));
+    renderPage();
+    fireEvent.click(await screen.findByRole("tab", { name: /^키/ }));
+    expect(await screen.findByRole("columnheader", { name: "쓸 수 있는 API" })).toBeInTheDocument();
+    expect(screen.getByText("수집기").closest("tr")).toHaveTextContent("샘플 검색 · 샘플 다운로드");
+    expect(screen.getByText("옛 키").closest("tr")).toHaveTextContent("전체");
+    expect(screen.getByText("빈 키").closest("tr")).toHaveTextContent("없음");
   });
 
   it("검색어로 다시 부른다", async () => {

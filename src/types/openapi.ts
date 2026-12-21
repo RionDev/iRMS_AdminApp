@@ -51,6 +51,10 @@ export interface ApiKeyAdminItem {
   /** 주인 역할 기준 한도 (무제한이면 화면은 "무제한") */
   limit_per_minute: number;
   limit_per_day: number;
+  /** 이 키로 부를 수 있는 API 이름 (키를 만들 때 고름, 목록 순서) */
+  endpoints: string[];
+  /** 지금 있는 API 를 모두 부를 수 있는지 */
+  endpoints_all: boolean;
 }
 
 export const KEY_STATUS_LABEL: Record<ApiKeyAdminStatus, string> = {

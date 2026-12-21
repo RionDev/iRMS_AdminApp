@@ -110,7 +110,7 @@ export function ApiManagePage() {
     {
       key: "owner",
       label: "주인",
-      width: "250px",
+      width: "230px",
       render: (k) => (
         <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", minWidth: 0, maxWidth: "100%", overflow: "hidden" }} title={`${k.owner_name} (${k.owner_id})`}>
           {k.owner_name}
@@ -119,17 +119,26 @@ export function ApiManagePage() {
         </span>
       ),
     },
-    { key: "status", label: "상태", width: "130px", render: (k) => <StatusBadge tone={STATUS_TONE[k.status]}>{KEY_STATUS_LABEL[k.status]}</StatusBadge> },
+    { key: "status", label: "상태", width: "120px", render: (k) => <StatusBadge tone={STATUS_TONE[k.status]}>{KEY_STATUS_LABEL[k.status]}</StatusBadge> },
+    {
+      // 키를 만들 때 고른 범위 — 바꾸는 화면은 없다 (좁히려면 DB 에서 api_key_endpoint 행 삭제)
+      key: "endpoints",
+      label: "쓸 수 있는 API",
+      render: (k) => {
+        const text = k.endpoints_all ? "전체" : k.endpoints.length ? k.endpoints.join(" · ") : null;
+        return text ? <span title={k.endpoints.join(", ")}>{text}</span> : <span style={{ color: c.textMuted }}>없음</span>;
+      },
+    },
     {
       key: "limits",
       label: "한도",
-      width: "150px",
+      width: "140px",
       render: (k) => (k.unlimited ? <StatusBadge tone="info">무제한</StatusBadge> : <Chip>{`분 ${num(k.limit_per_minute)} · 일 ${num(k.limit_per_day)}`}</Chip>),
     },
     {
       key: "usage_today",
       label: "오늘 사용",
-      width: "100px",
+      width: "90px",
       align: "right",
       render: (k) => {
         const ratio = k.limit_per_day > 0 ? k.usage_today / k.limit_per_day : 0;
@@ -142,8 +151,8 @@ export function ApiManagePage() {
         );
       },
     },
-    { key: "expires_at", label: "만료일", width: "110px", muted: true, render: (k) => (k.expires_at ? k.expires_at.slice(0, 10) : "무기한") },
-    { key: "last_used_at", label: "마지막 사용", width: "150px", muted: true, render: (k) => fmtTime(k.last_used_at) ?? <None /> },
+    { key: "expires_at", label: "만료일", width: "100px", muted: true, render: (k) => (k.expires_at ? k.expires_at.slice(0, 10) : "무기한") },
+    { key: "last_used_at", label: "마지막 사용", width: "140px", muted: true, render: (k) => fmtTime(k.last_used_at) ?? <None /> },
     {
       key: "actions",
       label: "",
@@ -215,7 +224,7 @@ export function ApiManagePage() {
               </form>
               <StripRow>
                 <LockMark title="바꿀 수 없음" />
-                무제한은 시스템 관리자가 프로필 → API 키 관리에서 키를 만들 때만 정합니다. 여기서는 바꿀 수 없고, 바꾸려면 폐기하고 새로 만듭니다.
+                무제한과 쓸 수 있는 API 는 프로필 → API 키 관리에서 키를 만들 때 정합니다. 여기서는 바꿀 수 없고, 바꾸려면 폐기하고 새로 만듭니다.
               </StripRow>
             </>
           }
