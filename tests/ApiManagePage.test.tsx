@@ -22,6 +22,7 @@ vi.mock("@common/hooks/useAuth", () => ({
 vi.mock("@common/components/AppLayout", () => ({
   AppLayout: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
+vi.mock("../src/services/appService", () => ({ updateApp: vi.fn(), deleteApp: vi.fn(), createApp: vi.fn(), updateAppFeature: vi.fn() }));
 vi.mock("../src/services/openapiService", () => ({
   getEndpoints: vi.fn(),
   updateEndpoint: vi.fn(),
@@ -33,7 +34,7 @@ vi.mock("../src/services/openapiService", () => ({
   exportUsageLogsCsv: vi.fn(),
 }));
 
-import { AppForm } from "../src/components/AppForm";
+import { AppEditModal } from "../src/components/AppDialogs";
 import { useAdminNavItems } from "../src/navigation";
 import { ApiManagePage } from "../src/pages/ApiManagePage";
 import * as svc from "../src/services/openapiService";
@@ -71,23 +72,22 @@ describe("ApiManagePage — 엔드포인트", () => {
     expect(screen.getByText("샘플 다운로드")).toBeInTheDocument();
   });
 
-  it("표: 메서드·주소(전체 URL) 따로, 최대 건수 칸 없음", async () => {
+  it("표: 메서드 · 주소(접속 주소 + 경로) · 검색 최대 건수", async () => {
     renderPage();
     await screen.findByText("샘플 검색");
     const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
-    expect(headers).toContain("메서드");
-    expect(headers).toContain("주소");
-    expect(headers).not.toContain("최대 건수");
-    expect(screen.queryByText("1,000건")).not.toBeInTheDocument();
-    expect(screen.getByText("POST")).toBeInTheDocument();
-    expect(screen.getByText(`${window.location.origin}/openapi/v1/samples/search`)).toBeInTheDocument();
+    expect(headers).toEqual(expect.arrayContaining(["메서드", "주소", "검색 최대 건수", "상태"]));
+    expect(screen.getByText("1,000")).toBeInTheDocument();
+    expect(screen.getAllByText("POST").length).toBeGreaterThan(0);
+    expect(screen.getByText("/openapi/v1/samples/search")).toBeInTheDocument();
+    expect(screen.getByText("켜짐")).toBeInTheDocument();
+    expect(screen.getByText("꺼짐")).toBeInTheDocument();
   });
 
-  it("폼: 메서드·주소 따로, 이름 50자, 최대 건수 4,294,967,295 까지", async () => {
+  it("설정 창: 이름 50자, 최대 건수 4,294,967,295 까지", async () => {
     renderPage();
     fireEvent.click(await screen.findByText("샘플 검색"));
-    expect(await screen.findByLabelText("메서드")).toHaveValue("POST");
-    expect(screen.getByLabelText("주소")).toHaveValue(`${window.location.origin}/openapi/v1/samples/search`);
+    expect(await screen.findByText("API 설정 — 샘플 검색")).toBeInTheDocument();
     expect(screen.getByLabelText("이름")).toHaveAttribute("maxLength", "50");
     const input = screen.getByLabelText("검색 최대 건수");
     const save = screen.getByRole("button", { name: "저장" });
@@ -121,22 +121,23 @@ describe("ApiManagePage — 엔드포인트", () => {
 describe("ApiManagePage — 키", () => {
   it("폐기 확인 후 revokeKey, 상태 관리자가 폐기", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("tab", { name: "키" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^키/ }));
     expect(await screen.findByText("kim@irms")).toBeInTheDocument();
     vi.mocked(svc.getKeys).mockResolvedValue(page([{ ...KEY, status: "admin_revoked" }]));
     fireEvent.click(screen.getByRole("button", { name: "폐기" }));
-    const dialog = await screen.findByText(/이 키로 호출하는 프로그램이 바로 막힙니다/);
-    fireEvent.click(within(dialog.closest("div")!.parentElement!).getByRole("button", { name: "폐기" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/이 키로 호출하는 프로그램이 바로 막힙니다/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "폐기" }));
     await waitFor(() => expect(svc.revokeKey).toHaveBeenCalledWith(9));
     expect(await screen.findByText("관리자가 폐기")).toBeInTheDocument();
   });
 
   it("검색어로 다시 부른다", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("tab", { name: "키" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^키/ }));
     await screen.findByText("kim@irms");
-    fireEvent.change(screen.getByPlaceholderText("키 이름·주인 아이디·이름"), { target: { value: "kim" } });
-    fireEvent.submit(screen.getByPlaceholderText("키 이름·주인 아이디·이름").closest("form")!);
+    fireEvent.change(screen.getByLabelText("키 찾기"), { target: { value: "kim" } });
+    fireEvent.submit(screen.getByLabelText("키 찾기").closest("form")!);
     await waitFor(() => expect(svc.getKeys).toHaveBeenLastCalledWith("kim", undefined, undefined, expect.any(Number)));
   });
 });
@@ -156,15 +157,19 @@ describe("사이드바", () => {
   });
 });
 
-describe("AppForm", () => {
-  it("API 키 허용 칸이 없다", () => {
+describe("앱 고치기 창", () => {
+  it("API 키 허용 칸이 없고 상태는 허용 · 차단", () => {
     render(
-      <AppForm
+      <AppEditModal
         app={{ idx: 1, path: "/sample", name: "샘플", min_role: 4, team: "FULL", is_active: 1 }}
-        onSubmit={vi.fn()}
-        onDelete={vi.fn()}
+        canDelete
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+        onDeleted={vi.fn()}
       />,
     );
     expect(screen.queryByText(/API 키/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("허용")).toBeChecked();
+    expect(screen.getByLabelText("차단")).not.toBeChecked();
   });
 });

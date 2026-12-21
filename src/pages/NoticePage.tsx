@@ -1,55 +1,41 @@
 import type { GuideConfig } from "@common/components/GuideTour";
 import { AppCenterMessage } from "@common/components/AppCenterMessage";
 import { AppLayout } from "@common/components/AppLayout";
-import { TABLE_ROW_H, TABLE_THEAD_H } from "@common/components/BaseTable";
+import { TABLE_ROW_H, TABLE_THEAD_H, type TableColumn } from "@common/components/BaseTable";
 import { Button } from "@common/components/Button";
 import { Drawer } from "@common/components/Drawer";
-import { Modal } from "@common/components/Modal";
-import { Pagination } from "@common/components/Pagination";
-import { TableBlock } from "@common/components/TableBlock";
-import { TableEmptyState } from "@common/components/TableEmptyState";
+import { PagedTable } from "@common/components/PagedTable";
 import { useAppAccess } from "@common/hooks/useAuth";
 import { useFeatures } from "@common/hooks/useFeatures";
 import { LAYOUT, useFixedPageSize } from "@common/hooks/useFixedPageSize";
 import { usePagedNav } from "@common/hooks/usePagedNav";
 import { useThemeStore } from "@common/stores/themeStore";
-import axios from "axios";
-import { useCallback, useEffect, useState } from "react";
-import { NoticeForm, type NoticeAppOption } from "../components/NoticeForm";
-import { NoticeTable } from "../components/NoticeTable";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { isLocked, NoticeDeleteConfirm, NoticeDrawer, NoticeFormModal, NoticeTarget, type NoticeAppOption } from "../components/NoticeDialogs";
+import { fmtTime, None } from "../components/ui";
 import { AdminFeature, ADMIN_APP } from "../features";
 import { useAdminNavItems } from "../navigation";
 import { getApps } from "../services/appService";
-import { createNotice, deleteNotice, getNotices, updateNotice } from "../services/noticeService";
-import { NOTICE_KIND_LABEL, type NoticeItem, type NoticeKind, type NoticeSaveRequest } from "../types/notice";
+import { getNotices } from "../services/noticeService";
+import { NOTICE_KIND_LABEL, type NoticeItem, type NoticeKind } from "../types/notice";
 
-const TABLEBLOCK_PAD_Y = 32;
-const TOOLBAR_H = 40;
+/** 표 카드 한 장 — 테두리 · 머리 줄(56) · 표 머리 · 쪽 넘김 */
 const OVERHEAD =
-  LAYOUT.HEADER_H + LAYOUT.FOOTER_H + LAYOUT.MAIN_PAD_Y + TOOLBAR_H + TABLEBLOCK_PAD_Y + TABLE_THEAD_H + LAYOUT.PAGINATION_H;
-
-function errorText(e: unknown): string {
-  if (axios.isAxiosError(e)) {
-    const detail = e.response?.data?.detail;
-    if (typeof detail === "string") return detail;
-  }
-  return "저장하지 못했습니다. 잠시 후 다시 시도하세요.";
-}
+  LAYOUT.HEADER_H + LAYOUT.FOOTER_H + LAYOUT.MAIN_PAD_Y + LAYOUT.TABLE_BLOCK_BORDER_Y + LAYOUT.SEARCHBAR_H + TABLE_THEAD_H + LAYOUT.PAGINATION_H;
 
 /** 업데이트 내용(kind=1) · 공지사항(kind=2) — 같은 화면을 종류별로 */
 const UPDATE_GUIDE: GuideConfig = {
-  id: "admin/notices-updates",
+  id: "admin/notices-updates@2",
   steps: [
     { target: "notice-add", title: "업데이트 등록", body: "앱 하나를 골라 바뀐 점을 씁니다. 그 앱을 쓸 수 있는 사람의 알림 벨에 뜨고, 포털 첫 화면 업데이트 게시판에 남습니다." },
-    { target: "notice-table", title: "등록한 글", body: "줄을 누르면 고치거나 지울 수 있습니다. 비활성 앱의 글은 지우기만 됩니다." },
+    { target: "notice-table", title: "등록한 글", body: "줄을 누르면 서랍에서 본문을 보이는 그대로 봅니다. [고치기]로 고치고, 왼쪽 아래 [삭제]로 지웁니다. 대상 앱이 차단된 글은 지우기만 됩니다." },
   ],
 };
-
 const NOTICE_GUIDE: GuideConfig = {
-  id: "admin/notices-notices",
+  id: "admin/notices-notices@2",
   steps: [
     { target: "notice-add", title: "공지 등록", body: "받는 사람을 전체 또는 팀으로 정해 씁니다. 받는 사람의 알림 벨에 뜨고, 포털 첫 화면 공지사항 게시판에 남습니다." },
-    { target: "notice-table", title: "등록한 글", body: "줄을 누르면 고치거나 지울 수 있습니다." },
+    { target: "notice-table", title: "등록한 글", body: "줄을 누르면 서랍에서 본문을 보이는 그대로 봅니다. [고치기]로 고치고, 왼쪽 아래 [삭제]로 지웁니다." },
   ],
 };
 
@@ -58,125 +44,96 @@ export function NoticePage({ kind }: { kind: NoticeKind }) {
   const { can, loaded } = useFeatures(ADMIN_APP);
   const { theme } = useThemeStore();
   const sidebarItems = useAdminNavItems();
-  const title = NOTICE_KIND_LABEL[kind];
-  const [reloadKey, setReloadKey] = useState(0);
   const [apps, setApps] = useState<NoticeAppOption[]>([]);
-  // 드로어: null=닫힘, "new"=등록, NoticeItem=수정
-  const [editing, setEditing] = useState<NoticeItem | "new" | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [selected, setSelected] = useState<NoticeItem | null>(null);
+  const [form, setForm] = useState<NoticeItem | "new" | null>(null);
+  const [deleting, setDeleting] = useState<NoticeItem | null>(null);
 
   const pageSize = useFixedPageSize({ overhead: OVERHEAD, rowHeight: TABLE_ROW_H });
   const fetcher = useCallback(
     (cursor: string | undefined, snapshotIdx: number | undefined, size: number) => getNotices(kind, cursor, snapshotIdx, size),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [kind, reloadKey],
+    [kind],
   );
-  const nav = usePagedNav<NoticeItem>({ fetcher, size: pageSize, deps: [kind, reloadKey] });
+  const nav = usePagedNav<NoticeItem>({ fetcher, size: pageSize, deps: [kind] });
 
   useEffect(() => {
+    // 대상 앱 선택지 = 허용된 앱 (포털 제외)
     getApps({ is_active: 1 }, undefined, undefined, 100)
       .then((p) => setApps(p.items.filter((a) => a.path !== "/").map((a) => ({ path: a.path, name: a.name }))))
       .catch(() => setApps([]));
   }, []);
 
-  const close = () => {
-    setEditing(null);
-    setError(null);
-    setConfirmDelete(false);
-  };
+  const columns = useMemo<TableColumn<NoticeItem>[]>(() => [
+    { key: "title", label: "제목", render: (n) => <b style={{ fontWeight: 500 }}>{n.title}</b> },
+    { key: "target", label: kind === 1 ? "대상 앱" : "받는 사람", width: "180px", render: (n) => <NoticeTarget n={n} /> },
+    { key: "author_name", label: "작성자", width: "140px", render: (n) => n.author_name ?? <None /> },
+    { key: "created_at", label: "작성", width: "170px", muted: true, render: (n) => fmtTime(n.created_at) },
+  ], [kind]);
 
-  const save = async (data: NoticeSaveRequest) => {
-    setSaving(true);
-    setError(null);
-    try {
-      if (editing === "new") await createNotice(data);
-      else if (editing) {
-        const { kind: _kind, ...rest } = data;
-        await updateNotice(editing.idx, rest);
-      }
-      close();
-      setReloadKey((k) => k + 1);
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const remove = async () => {
-    if (!editing || editing === "new") return;
-    setSaving(true);
-    try {
-      await deleteNotice(editing.idx);
-      close();
-      setReloadKey((k) => k + 1);
-    } catch (e) {
-      setError(errorText(e));
-      setConfirmDelete(false);
-    } finally {
-      setSaving(false);
-    }
-  };
+  const label = NOTICE_KIND_LABEL[kind];
+  const afterChange = () => { setForm(null); setDeleting(null); void nav.refresh(); };
 
   return (
-    <AppLayout title={title} appName="관리자 설정" sidebarItems={sidebarItems} version={__APP_VERSION__} contentMaxWidth="1700px" guide={kind === 1 ? UPDATE_GUIDE : NOTICE_GUIDE}>
+    <AppLayout
+      title={label}
+      description={kind === 1
+        ? "앱마다 바뀐 점을 씁니다. 그 앱을 쓸 수 있는 사람의 알림 벨과 포털 첫 화면 업데이트 게시판에 뜹니다."
+        : "전체 또는 팀에게 알립니다. 받는 사람의 알림 벨과 포털 첫 화면 공지사항 게시판에 뜹니다."}
+      appName="관리자 설정"
+      sidebarItems={sidebarItems}
+      version={__APP_VERSION__}
+      contentMaxWidth="none"
+      guide={kind === 1 ? UPDATE_GUIDE : NOTICE_GUIDE}
+    >
       {!loaded ? (
-        <AppCenterMessage>권한 확인 중...</AppCenterMessage>
+        <AppCenterMessage>권한 확인 중…</AppCenterMessage>
       ) : !can(AdminFeature.NOTICE_MANAGE) ? (
         <AppCenterMessage>공지 관리 권한이 없습니다.</AppCenterMessage>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "8px", height: "32px", flexShrink: 0 }}>
-            <Button data-guide="notice-add" type="button" onClick={() => setEditing("new")}>
-              + {kind === 1 ? "업데이트 등록" : "공지 등록"}
-            </Button>
-          </div>
-          <TableBlock guide="notice-table">
-            <NoticeTable notices={nav.items} onSelect={setEditing} />
-            {nav.loading && <TableEmptyState>로딩 중...</TableEmptyState>}
-            {!nav.loading && nav.items.length === 0 && <TableEmptyState>등록된 {title}이 없습니다.</TableEmptyState>}
-            <div style={{ marginTop: "auto" }}>
-              <Pagination
-                page={nav.page}
-                totalPages={nav.totalPages}
-                total={nav.total}
-                hasPrev={nav.hasPrev}
-                hasNext={nav.hasNext}
-                onPrev={nav.prev}
-                onNext={nav.next}
-                loading={nav.loading}
-              />
+        <PagedTable
+          guide="notice-table"
+          nav={nav}
+          columns={columns}
+          rowKey={(n) => n.idx}
+          onRowClick={setSelected}
+          isSelected={(n) => n.idx === selected?.idx}
+          error={nav.error}
+          onRetry={() => void nav.refresh()}
+          empty={kind === 1 ? "등록한 업데이트 내용이 없습니다." : "등록한 공지사항이 없습니다."}
+          emptyHint={kind === 1 ? "배포한 뒤 [업데이트 등록]으로 바뀐 점을 알리세요." : "[공지 등록]으로 전체나 팀에게 알리세요."}
+          toolbar={
+            <div style={{ flex: `0 0 ${LAYOUT.SEARCHBAR_H}px`, display: "flex", alignItems: "center", gap: "8px", padding: "0 16px", borderBottom: `1px solid ${theme.colors.border}` }}>
+              <span style={{ fontSize: theme.fontSize.sm, color: theme.colors.textMuted }}>최신 글부터</span>
+              <span style={{ flex: 1 }} />
+              <Button variant="ghost" size="sm" icon="update" onClick={() => void nav.refresh()} disabled={nav.loading}>새로고침</Button>
+              <span data-guide="notice-add" style={{ display: "inline-flex" }}>
+                <Button icon="plus" onClick={() => setForm("new")}>{kind === 1 ? "업데이트 등록" : "공지 등록"}</Button>
+              </span>
             </div>
-          </TableBlock>
-        </div>
+          }
+        />
       )}
-      <Drawer isOpen={editing !== null} onClose={close} width="560px">
-        {editing !== null && (
-          <div style={{ padding: "20px", color: theme.colors.text }}>
-            <h3 style={{ margin: "0 0 16px", fontSize: theme.fontSize.lg }}>
-              {editing === "new" ? `${title} 등록` : `${title} 수정`}
-            </h3>
-            <NoticeForm
-              kind={kind}
-              apps={apps}
-              initial={editing === "new" ? null : editing}
-              onSubmit={save}
-              onDelete={editing === "new" ? undefined : () => setConfirmDelete(true)}
-              submitting={saving}
-              error={error}
-            />
-          </div>
+      <Drawer isOpen={selected !== null} onClose={() => setSelected(null)} width="560px">
+        {selected && (
+          <NoticeDrawer
+            notice={selected}
+            locked={isLocked(selected, apps)}
+            onClose={() => setSelected(null)}
+            onEdit={() => setForm(selected)}
+            onDelete={() => setDeleting(selected)}
+          />
         )}
       </Drawer>
-      <Modal isOpen={confirmDelete} onClose={() => setConfirmDelete(false)} title={`${title} 삭제`}>
-        <p style={{ margin: "0 0 16px" }}>이 글을 지우면 알림 목록에서도 사라집니다. 삭제할까요?</p>
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-          <Button type="button" variant="secondary" onClick={() => setConfirmDelete(false)}>취소</Button>
-          <Button type="button" onClick={remove} disabled={saving}>삭제</Button>
-        </div>
-      </Modal>
+      <NoticeFormModal
+        kind={kind}
+        apps={apps}
+        open={form !== null}
+        notice={form === "new" ? null : form}
+        onClose={() => setForm(null)}
+        onSaved={() => { setSelected(null); afterChange(); }}
+        onDeleteRequest={form && form !== "new" ? () => setDeleting(form) : undefined}
+      />
+      <NoticeDeleteConfirm notice={deleting} onClose={() => setDeleting(null)} onDeleted={() => { setSelected(null); afterChange(); }} />
     </AppLayout>
   );
 }

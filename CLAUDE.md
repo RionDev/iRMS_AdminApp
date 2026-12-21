@@ -1,6 +1,6 @@
 # iRMS Admin App
 
-관리자 앱. BE user-service 대응. 회원 목록 조회, 상세 수정/삭제, 가입 승인을 담당한다.
+관리자 앱. 계정(user-service) · 앱 권한(app-service) · 공지(notice-service) · 공개 API(openapi-service) 관리를 담당한다.
 
 ## 책임
 
@@ -25,8 +25,22 @@
   `user_view`(계정 목록 — 활성·차단 함께, 상태 검색), `user_approve`(가입 승인), `user_manage`(계정 저장·삭제), `app_manage`(앱 관리), `notice_manage`(공지 — 업데이트 내용·공지사항, BE notice-service), `openapi_manage`(앱 관리 → API 관리 — 공개 API 엔드포인트·전체 키, BE openapi-service), `openapi_unlimited`(무제한 API 키 만들기 — 이 앱 화면에는 없음. 프로필 → API 키 관리(common `ApiKeyModal`)의 "무제한" 체크로, 기본 시스템 관리자만. API 관리 키 탭은 "한도" 칸에 무제한 배지만 보이고 바꿀 수 없다), `openapi_usage`(API 관리 → 사용 로그 탭). "앱 관리" 그룹은 메뉴가 하나라도 있으면 보인다. 실제 차단은 BE
 - BE `user-service` (포트 8005) 엔드포인트만 대응
 - 독립 실행 시 Vite dev server 포트 3002 사용
-- 시스템 관리자(SYSTEM, role 0)는 DB 에서만 준다 — 계정 목록에 배지로 보이고 상세는 보기만(저장·삭제 없음). 역할 선택지에 없음. 최소 등급 0("시스템 관리자만")은 표시만 하고 잠금, 저장 때 바뀐 칸만 보낸다 (`src/constants/minRole.ts`)
+- 시스템 관리자(SYSTEM, role 0)는 DB 에서만 준다 — 계정 목록에 회색 칩 + 자물쇠로 보이고 서랍은 보기만(고치기 · 삭제 없음). 역할 선택지에 없음. 최소 등급 0("시스템 관리자만")은 표시만 하고 잠금, 저장 때 바뀐 칸만 보낸다 (`src/constants/minRole.ts`)
 - 그래프는 echarts(패턴·샘플 앱과 같은 `EChart` 래퍼), 사용 로그 탭은 lazy 로 따로 받는다
+
+## 화면 구성 (2026-12 개편)
+
+| 메뉴 | 경로 | 화면 |
+| ---- | ---- | ---- |
+| 계정 관리 → 계정 목록 | `/users` | 숫자 칸 4개(전체 · 활성 · 승인 대기 · 차단) + 표 카드(검색 줄 · 상태 칩 전체/활성/차단). 줄 → 보기 서랍 → [고치기] 창 · 삭제는 빨간 확인 창 |
+| 계정 관리 → 가입 승인 | `/approval` | 표 카드, 줄마다 [승인] (신청한 팀 · 역할 그대로) |
+| 앱 관리 → 앱 목록 | `/apps` | 앱 허용 · 앱 차단을 합친 한 화면. 상태 칩 전체/허용/차단, [앱 등록]. 줄 → 서랍(600, 기능 권한 표) → 기능 줄 → 작은 창. `/apps-blocked` 는 `/apps` 로 보낸다 |
+| 앱 관리 → API 관리 | `/apis` | 카드 안 탭 API n · 키 n · 사용 로그. API 줄 → 설정 창. 사용 로그는 거르기 / 일별 호출 · 키별 합계 / 호출 기록 (화면 스크롤 없음) |
+| 공지 → 업데이트 내용 · 공지사항 | `/notices/updates` · `/notices/notices` | 표 카드. 줄 → 보기 서랍(본문 그대로) → [고치기] 창(lg). 대상 앱이 차단된 업데이트 글은 지우기만 |
+
+- 보기는 서랍, 고치기 · 등록은 창(Modal). 창의 첫 단추는 취소, 실패하면 창 안 빨간 상자로 남기고 닫지 않는다. 지우기 · 폐기는 빨간 확인 창(`ConfirmModal danger`), 브라우저 `confirm()` 쓰지 않는다
+- 상태 말은 허용/차단(앱), 활성/차단/승인 대기(계정), 켜짐/꺼짐(API)으로 통일
+- 앱 안 공통 조각은 `src/components/ui.tsx` (숫자 칸 · 띠 · 서랍 껍데기 · KV · Note · Field · RadioRow)
 
 ## 상세 정책
 
@@ -46,7 +60,7 @@
 | `getUsers`    | `/api/user/users`      | GET    | Lead/Admin | `service.py → get_users`     |
 | `updateUser`  | `/api/user/users/:idx` | PUT    | Lead/Admin | `service.py → update_user`   |
 | `deleteUser`  | `/api/user/users/:idx` | DELETE | Lead/Admin | `service.py → delete_user`   |
-| `getAppFeatures`   | `/api/app/apps/:idx/features` | GET | Admin | app-service `list_app_features` — 앱 상세 "기능 권한" |
+| `getAppFeatures`   | `/api/app/apps/:idx/features` | GET | Admin | app-service `list_app_features` — 앱 서랍 "기능 권한" 표 |
 | `updateAppFeature` | `/api/app/features/:idx`      | PUT | Admin | app-service `update_feature` — 최소 등급·허용 팀만 |
 | `getNotices`       | `/api/notice/notices?kind=`   | GET | notice_manage | notice-service — 업데이트 내용(1)·공지사항(2) 목록 |
 | `createNotice` / `updateNotice` / `deleteNotice` | `/api/notice/notices[/:idx]` | POST/PUT/DELETE | notice_manage | notice-service — 받는 사람: 업데이트=앱 1개, 공지=전체/팀 |

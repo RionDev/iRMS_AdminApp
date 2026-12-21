@@ -1,125 +1,70 @@
-import { BaseTable, type TableColumn } from '@common/components/BaseTable';
+import { type TableColumn } from '@common/components/BaseTable';
 import { Button } from '@common/components/Button';
+import { Chip, StatusBadge } from '@common/components/StatusBadge';
 import type { VUser } from '@common/types/auth';
-import { useThemeStore } from '@common/stores/themeStore';
-import { ROLE_LABEL, Role } from '@common/types/constants';
+import { ROLE_LABEL, Role, TEAM_LABEL, type TeamType } from '@common/types/constants';
 import { useMemo } from 'react';
+import { fmtTime, LockMark, MONO, None } from './ui';
 
-interface UserTableProps {
-  users: VUser[];
-  onSelect: (user: VUser) => void;
-  onApprove?: (userIdx: number) => void;
-  /** 마지막 컬럼으로 표시할 타임스탬프. 'none' 이면 날짜 컬럼을 숨긴다. */
-  dateColumn?: 'last_at' | 'created_at' | 'none';
-  /** 활성/차단 배지 컬럼 (계정 목록 — 차단 계정 합침) */
-  showStatus?: boolean;
+export function teamText(team: string | null | undefined) {
+  return team ? (TEAM_LABEL[team as TeamType] ?? team) : null;
 }
 
-const DATE_COLUMN_LABEL: Record<'last_at' | 'created_at', string> = {
-  last_at: '최근 접속',
-  created_at: '생성 시간',
-};
-
-function formatTimestamp(value: string | null): string {
-  if (!value) return 'N/A';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString();
+export function RoleCell({ user }: { user: VUser }) {
+  if (user.role === Role.SYSTEM) {
+    return (
+      <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+        <Chip>{ROLE_LABEL[Role.SYSTEM]}</Chip>
+        <LockMark title="웹에서 바꿀 수 없음 — DB 에서만" />
+      </span>
+    );
+  }
+  return <>{ROLE_LABEL[user.role] ?? user.role ?? '-'}</>;
 }
 
-export function UserTable({
-  users,
-  onSelect,
-  onApprove,
-  dateColumn = 'last_at',
-  showStatus = false,
-}: UserTableProps) {
-  const { theme } = useThemeStore();
-  const columns = useMemo<TableColumn<VUser>[]>(() => {
+export function UserStatusBadge({ user }: { user: VUser }) {
+  if (user.status === 'INACTIVE') return <StatusBadge tone="danger">차단</StatusBadge>;
+  if (user.status === 'PENDING') return <StatusBadge tone="warning">승인 대기</StatusBadge>;
+  return <StatusBadge tone="success">활성</StatusBadge>;
+}
+
+/**
+ * 계정 표 칸 — 이름 · 아이디(고정폭) · 팀 · 역할 · 상태(계정 목록) 또는 신청 시각 + 승인 단추(가입 승인)
+ */
+export function useUserColumns(mode: 'list' | 'approval', onApprove?: (u: VUser) => void, approving?: number | null): TableColumn<VUser>[] {
+  return useMemo<TableColumn<VUser>[]>(() => {
     const cols: TableColumn<VUser>[] = [
-      { key: 'name', label: '이름' },
-      { key: 'id', label: '아이디' },
-      { key: 'team', label: '팀', render: (u) => u.team ?? '(없음)' },
-      {
-        key: 'role',
-        label: '역할',
-        render: (u) =>
-          u.role === Role.SYSTEM ? (
-            <span
-              data-role-badge
-              title="웹에서 수정 · 삭제할 수 없습니다 (DB 에서만)"
-              style={{
-                display: 'inline-block',
-                padding: '1px 8px',
-                borderRadius: '999px',
-                fontSize: theme.fontSize.sm,
-                color: theme.colors.primary,
-                border: `1px solid ${theme.colors.primary}`,
-              }}
-            >
-              {ROLE_LABEL[u.role]}
-            </span>
-          ) : (
-            ROLE_LABEL[u.role] ?? u.role ?? '-'
-          ),
-      },
+      { key: 'name', label: '이름', width: '170px', render: (u) => <b style={{ fontWeight: 500 }}>{u.name}</b> },
+      { key: 'id', label: '아이디', render: (u) => <span style={{ fontFamily: MONO }}>{u.id}</span> },
+      { key: 'team', label: '팀', width: '130px', render: (u) => teamText(u.team) ?? <None /> },
+      { key: 'role', label: '역할', width: mode === 'list' ? '170px' : '130px', render: (u) => <RoleCell user={u} /> },
     ];
-    if (showStatus) {
-      cols.push({
-        key: 'status',
-        label: '상태',
-        render: (u) => {
-          const blocked = u.status === 'INACTIVE';
-          return (
-            <span
-              style={{
-                display: 'inline-block',
-                padding: '1px 8px',
-                borderRadius: '999px',
-                fontSize: theme.fontSize.sm,
-                color: blocked ? theme.colors.danger : theme.colors.success,
-                border: `1px solid ${blocked ? theme.colors.danger : theme.colors.success}`,
-              }}
-            >
-              {blocked ? '차단' : '활성'}
-            </span>
-          );
-        },
-      });
-    }
-    if (dateColumn !== 'none') {
-      cols.push({
-        key: dateColumn,
-        label: DATE_COLUMN_LABEL[dateColumn],
-        render: (u) => formatTimestamp(u[dateColumn]),
-      });
-    }
-    if (onApprove) {
+    if (mode === 'list') {
+      cols.push({ key: 'status', label: '상태', width: '110px', render: (u) => <UserStatusBadge user={u} /> });
+    } else {
+      cols.push({ key: 'created_at', label: '신청 시각', width: '170px', muted: true, render: (u) => fmtTime(u.created_at) ?? <None /> });
       cols.push({
         key: 'actions',
-        label: '관리',
-        render: (u) =>
-          u.status === 'PENDING' ? (
-            <Button
-              onClick={(e) => {
-                e.stopPropagation();
-                onApprove(u.idx);
-              }}
-            >
-              승인
-            </Button>
-          ) : null,
+        label: '',
+        width: '110px',
+        align: 'right',
+        render: (u) => (
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="check"
+            busy={approving === u.idx}
+            busyLabel="승인 중…"
+            onClick={(e) => {
+              e.stopPropagation();
+              onApprove?.(u);
+            }}
+          >
+            승인
+          </Button>
+        ),
       });
     }
     return cols;
-  }, [dateColumn, onApprove, showStatus, theme]);
-
-  return (
-    <BaseTable
-      items={users}
-      columns={columns}
-      onRowClick={onSelect}
-      rowKey={(u) => u.idx}
-    />
-  );
+  }, [mode, onApprove, approving]);
 }

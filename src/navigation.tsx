@@ -36,22 +36,6 @@ const approvalIcon = (
   </svg>
 );
 
-const blockedIcon = (
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <circle cx="12" cy="12" r="10" />
-    <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
-  </svg>
-);
-
 const appIcon = (
   <svg
     width="18"
@@ -67,21 +51,6 @@ const appIcon = (
     <rect x="14" y="3" width="7" height="7" />
     <rect x="14" y="14" width="7" height="7" />
     <rect x="3" y="14" width="7" height="7" />
-  </svg>
-);
-
-const allowIcon = (
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <polyline points="20 6 9 17 4 12" />
   </svg>
 );
 
@@ -125,10 +94,7 @@ export function useAdminNavItems(): SidebarItem[] {
 
     const appChildren = [
       ...(can(AdminFeature.APP_MANAGE)
-        ? [
-            { label: "앱 허용", to: "/apps", icon: allowIcon },
-            { label: "앱 차단", to: "/apps-blocked", icon: blockedIcon },
-          ]
+        ? [{ label: "앱 목록", to: "/apps", icon: appIcon }]
         : []),
       ...(can(AdminFeature.OPENAPI_MANAGE) ? [{ label: "API 관리", to: "/apis", icon: apiIcon }] : []),
     ];

@@ -1,4 +1,5 @@
 import { useThemeStore } from "@common/stores/themeStore";
+import { fmtTime, Note } from "./ui";
 
 interface BlockReasonPanelProps {
   /** `"{adminName}:{ISO time}:{reason}"` 포맷 문자열. UserForm 에서 저장한 형식. */
@@ -43,62 +44,22 @@ function findIsoEnd(raw: string, start: number): number {
   return start + match[0].length;
 }
 
-function formatTimestamp(value: string | null): string {
-  if (!value) return "N/A";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString();
-}
-
+/** 서랍 맨 위 빨간 상자 — 차단한 사람 · 차단 시각 · 사유 */
 export function BlockReasonPanel({ raw }: BlockReasonPanelProps) {
   const { theme } = useThemeStore();
   const parsed = parseBlockedReason(raw);
-
-  const rowStyle = {
-    display: "flex",
-    gap: "8px",
-    marginBottom: "4px",
-    fontSize: theme.fontSize.base,
-    color: theme.colors.text,
-  } as const;
-
-  const labelStyle = {
-    minWidth: "72px",
-    color: theme.colors.textMuted,
-  } as const;
-
+  const k = { color: theme.colors.dangerSoftText, opacity: 0.8 } as const;
   return (
-    <div
-      style={{
-        padding: "12px 16px",
-        marginBottom: "16px",
-        borderRadius: theme.radius.sm,
-        border: `1px solid ${theme.colors.border}`,
-        backgroundColor: theme.colors.surfaceMuted,
-      }}
-    >
-      <div
-        style={{
-          fontSize: theme.fontSize.base,
-          fontWeight: 600,
-          color: theme.colors.danger,
-          marginBottom: "8px",
-        }}
-      >
-        차단 정보
+    <Note tone="danger" style={{ marginBottom: "16px" }}>
+      <b>차단됨</b> — 로그인할 수 없습니다.
+      <div style={{ display: "grid", gridTemplateColumns: "72px minmax(0, 1fr)", gap: "4px 10px", marginTop: "6px", color: theme.colors.text }}>
+        <span style={k}>차단한 사람</span>
+        <span>{parsed.adminName || "-"}</span>
+        <span style={k}>차단 시각</span>
+        <span>{fmtTime(parsed.blockedAt) ?? "-"}</span>
+        <span style={k}>사유</span>
+        <span style={{ wordBreak: "break-all" }}>{parsed.reason || "-"}</span>
       </div>
-      <div style={rowStyle}>
-        <span style={labelStyle}>차단자</span>
-        <span>{parsed.adminName || "N/A"}</span>
-      </div>
-      <div style={rowStyle}>
-        <span style={labelStyle}>차단 시각</span>
-        <span>{formatTimestamp(parsed.blockedAt)}</span>
-      </div>
-      <div style={rowStyle}>
-        <span style={labelStyle}>사유</span>
-        <span style={{ wordBreak: "break-all" }}>{parsed.reason || "N/A"}</span>
-      </div>
-    </div>
+    </Note>
   );
 }

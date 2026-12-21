@@ -94,7 +94,7 @@ afterEach(() => {
 const renderPage = () => render(<MemoryRouter><ApiManagePage /></MemoryRouter>);
 const openKeys = async () => {
   renderPage();
-  fireEvent.click(await screen.findByRole("tab", { name: "키" }));
+  fireEvent.click(await screen.findByRole("tab", { name: /^키/ }));
   await screen.findByText("배치 수집");
 };
 
@@ -104,18 +104,18 @@ describe("키 탭 — 한도 · 오늘 사용 · 무제한(보기만)", () => {
     const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
     expect(headers).toEqual(expect.arrayContaining(["한도", "오늘 사용"]));
     expect(headers).not.toContain("무제한");
-    expect(screen.getByText("무제한", { selector: "[data-badge]" })).toBeInTheDocument();
+    expect(screen.getByText("무제한")).toBeInTheDocument();
     expect(screen.getAllByText("분 60 · 일 5,000").length).toBe(2);
     expect(screen.getByText("4,812")).toBeInTheDocument();
     expect(screen.getByText("96%")).toBeInTheDocument();
-    expect(screen.getByText("시스템 관리자", { selector: "[data-badge]" })).toBeInTheDocument();
+    expect(screen.getByText("시스템 관리자")).toBeInTheDocument();
   });
 
   it("무제한 스위치가 없다 — 시스템 관리자도 보기만, 안내는 '만들 때만'", async () => {
     await openKeys();
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
     expect(
-      screen.getByText("무제한은 시스템 관리자가 프로필 → API 키 관리에서 키를 만들 때만 정할 수 있습니다. 바꾸려면 폐기하고 새로 만듭니다."),
+      screen.getByText("무제한은 시스템 관리자가 프로필 → API 키 관리에서 키를 만들 때만 정합니다. 여기서는 바꿀 수 없고, 바꾸려면 폐기하고 새로 만듭니다."),
     ).toBeInTheDocument();
   });
 
@@ -124,7 +124,7 @@ describe("키 탭 — 한도 · 오늘 사용 · 무제한(보기만)", () => {
     await openKeys();
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
     expect(screen.queryByText(/다른 관리자는 보기만 합니다/)).not.toBeInTheDocument();
-    expect(screen.getByText(/키를 만들 때만 정할 수 있습니다/)).toBeInTheDocument();
+    expect(screen.getByText(/키를 만들 때만 정합니다/)).toBeInTheDocument();
   });
 });
 
@@ -132,7 +132,7 @@ describe("사용 로그 탭", () => {
   it("openapi_usage 가 없으면 탭이 없다", async () => {
     can.mockImplementation((k: string) => k !== "openapi_usage");
     renderPage();
-    await screen.findByRole("tab", { name: "키" });
+    await screen.findByRole("tab", { name: /^키/ });
     expect(screen.queryByRole("tab", { name: "사용 로그" })).toBeNull();
   });
 
@@ -149,11 +149,11 @@ describe("사용 로그 탭", () => {
     expect(opt.series.map((s) => s.name)).toEqual(["성공", "오류", "한도 초과"]);
     expect(opt.xAxis.data).toContain("12-16");
     expect(opt.series[0].data[opt.xAxis.data.indexOf("12-16")]).toBe(1610);
-    const keyTable = (await screen.findByText("키별 합계 (기간)")).closest("section")!;
+    const keyTable = (await screen.findByText("키별 합계")).closest("[data-guide]") as HTMLElement;
     expect(within(keyTable).getByText("2,211")).toBeInTheDocument();
     expect(within(keyTable).getByText("4,920")).toBeInTheDocument();
     expect(within(keyTable).getByText("모르는 키")).toBeInTheDocument();
-    const logTable = screen.getByText("호출 기록").closest("section")!;
+    const logTable = (screen.getByText("호출 기록").closest("[data-guide]") as HTMLElement);
     expect(within(logTable).getByText("/openapi/v1/pattern-jobs")).toBeInTheDocument();
     expect(within(logTable).getByText("429 rate_limited")).toBeInTheDocument();
     expect(within(logTable).getByText("1.84s")).toBeInTheDocument();
@@ -180,9 +180,9 @@ describe("사용 로그 탭", () => {
   it("CSV — 일별은 화면 데이터로(BOM), 호출 기록은 서버 CSV", async () => {
     await openLogs();
     await waitFor(() => expect(chartOptions.length).toBeGreaterThan(0));
-    fireEvent.click(within(screen.getByText("일별 호출").closest("section")!).getByRole("button", { name: "CSV" }));
+    fireEvent.click(within((screen.getByText("일별 호출").closest("[data-guide]") as HTMLElement)).getByRole("button", { name: "CSV" }));
     expect(csv.downloadCsv).toHaveBeenCalledWith(expect.stringMatching(/^api-usage-daily-.*\.csv$/), expect.stringContaining("2026-12-16,1610,25,6"));
-    fireEvent.click(within(screen.getByText("호출 기록").closest("section")!).getByRole("button", { name: "CSV" }));
+    fireEvent.click(within((screen.getByText("호출 기록").closest("[data-guide]") as HTMLElement)).getByRole("button", { name: "CSV" }));
     await waitFor(() => expect(svc.exportUsageLogsCsv).toHaveBeenCalled());
     await waitFor(() => expect(csv.downloadBlob).toHaveBeenCalled());
   });

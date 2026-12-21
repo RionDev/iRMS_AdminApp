@@ -24,7 +24,8 @@ export function App() {
       {/* 차단 계정은 계정 목록에 합침 (상태 칸 · 상태 검색) */}
       <Route path="/blocked" element={<Navigate to="/users" replace />} />
       <Route path="/apps" element={<RequireAuth>{adminRoutes.appList}</RequireAuth>} />
-      <Route path="/apps-blocked" element={<RequireAuth>{adminRoutes.blockedAppList}</RequireAuth>} />
+      {/* 앱 차단은 앱 목록에 합침 (상태 칩) */}
+      <Route path="/apps-blocked" element={<Navigate to="/apps" replace />} />
       <Route path="/apis" element={<RequireAuth>{adminRoutes.apis}</RequireAuth>} />
       <Route path="/notices/updates" element={<RequireAuth>{adminRoutes.updateNotices}</RequireAuth>} />
       <Route path="/notices/notices" element={<RequireAuth>{adminRoutes.notices}</RequireAuth>} />
