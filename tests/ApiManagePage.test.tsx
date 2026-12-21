@@ -28,6 +28,8 @@ vi.mock("../src/services/openapiService", () => ({
   updateEndpoint: vi.fn(),
   getKeys: vi.fn(),
   revokeKey: vi.fn(),
+  getKeyScope: vi.fn(),
+  updateKeyScope: vi.fn(),
   getUsageLogs: vi.fn(),
   getUsageDaily: vi.fn(),
   getUsageKeys: vi.fn(),
@@ -145,6 +147,63 @@ describe("ApiManagePage — 키", () => {
     expect(screen.getByText("수집기").closest("tr")).toHaveTextContent("샘플 검색 · 샘플 다운로드");
     expect(screen.getByText("옛 키").closest("tr")).toHaveTextContent("전체");
     expect(screen.getByText("빈 키").closest("tr")).toHaveTextContent("없음");
+  });
+
+  it("줄을 누르면 쓸 수 있는 API 창 — 묶음별로 바꿔 저장, 목록 다시 읽기", async () => {
+    vi.mocked(svc.getKeyScope).mockResolvedValue({
+      idx: 9, name: "수집기", owner_id: "kim@irms", owner_name: "김철수",
+      choices: [
+        { key: "sample_search", name: "샘플 검색", group: "샘플" },
+        { key: "sample_download", name: "샘플 다운로드", group: "샘플" },
+        { key: "pattern_job", name: "패턴 키 추출 작업", group: "패턴", note: "권한 밖" },
+      ],
+      endpoints: ["sample_search", "pattern_job"],
+    });
+    vi.mocked(svc.updateKeyScope).mockResolvedValue({} as never);
+    renderPage();
+    fireEvent.click(await screen.findByRole("tab", { name: /^키/ }));
+    fireEvent.click(await screen.findByText("수집기"));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("쓸 수 있는 API — 수집기")).toBeInTheDocument();
+    expect(within(dialog).getByText("권한 밖")).toBeInTheDocument();
+    const save = within(dialog).getByRole("button", { name: "저장" });
+    await waitFor(() => expect(within(dialog).getByRole("checkbox", { name: "샘플 검색" })).toBeChecked());
+    expect(save).toBeDisabled(); // 바뀐 것 없음
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: /^패턴 키 추출 작업/ })); // 이름 뒤 "권한 밖" 꼬리표
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "샘플 다운로드" }));
+    fireEvent.click(save);
+    await waitFor(() => expect(svc.updateKeyScope).toHaveBeenCalledWith(9, ["sample_search", "sample_download"]));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(svc.getKeys).toHaveBeenCalledTimes(2);
+  });
+
+  it("하나도 안 고르면 저장 꺼짐, 실패는 창 안 빨간 상자", async () => {
+    vi.mocked(svc.getKeyScope).mockResolvedValue({
+      idx: 9, name: "수집기", owner_id: "kim@irms", owner_name: "김철수",
+      choices: [{ key: "sample_search", name: "샘플 검색", group: "샘플" }, { key: "pattern_job", name: "패턴 키 추출 작업", group: "패턴" }],
+      endpoints: ["sample_search"],
+    });
+    vi.mocked(svc.updateKeyScope).mockRejectedValue({ isAxiosError: true, response: { status: 400, data: { detail: "고를 수 없는 API 가 있습니다: pattern_job" } } });
+    renderPage();
+    fireEvent.click(await screen.findByRole("tab", { name: /^키/ }));
+    fireEvent.click(await screen.findByText("수집기"));
+    const dialog = await screen.findByRole("dialog");
+    const box = await within(dialog).findByRole("checkbox", { name: "샘플 검색" });
+    await waitFor(() => expect(box).toBeChecked());
+    fireEvent.click(box);
+    expect(within(dialog).getByRole("button", { name: "저장" })).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "패턴 키 추출 작업" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    expect(await within(dialog).findByText("고를 수 없는 API 가 있습니다: pattern_job")).toBeInTheDocument();
+  });
+
+  it("관리자가 폐기한 키는 줄을 눌러도 창이 안 열린다", async () => {
+    vi.mocked(svc.getKeys).mockResolvedValue(page([{ ...KEY, status: "admin_revoked" }]));
+    renderPage();
+    fireEvent.click(await screen.findByRole("tab", { name: /^키/ }));
+    fireEvent.click(await screen.findByText("수집기"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(svc.getKeyScope).not.toHaveBeenCalled();
   });
 
   it("검색어로 다시 부른다", async () => {

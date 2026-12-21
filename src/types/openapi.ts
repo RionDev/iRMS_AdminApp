@@ -1,3 +1,4 @@
+import type { ApiEndpointChoice } from "@common/types/apiKey";
 import type { RoleType, TeamType } from "@common/types/constants";
 
 /** 공개 API 엔드포인트 (BE openapi-service /api/openapi/endpoints) */
@@ -121,4 +122,16 @@ export interface UsageKeyItem {
   ok: number;
   err: number;
   limited: number;
+}
+
+/** 키 범위 바꾸기 창 (GET/PUT /api/openapi/keys/{idx}/scope) */
+export interface KeyScope {
+  idx: number;
+  name: string;
+  owner_id: string;
+  owner_name: string;
+  /** 고를 수 있는 API — note: "꺼짐" · "권한 밖"(빼기만) */
+  choices: ApiEndpointChoice[];
+  /** 지금 범위 (엔드포인트 키, 목록 순서) */
+  endpoints: string[];
 }

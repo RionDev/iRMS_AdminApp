@@ -2,6 +2,7 @@ import apiClient from "@common/services/apiClient";
 import type { Page } from "@common/types/pagination";
 import type {
   ApiKeyAdminItem,
+  KeyScope,
   OpenapiEndpoint,
   UpdateEndpointRequest,
   UsageDailyItem,
@@ -37,6 +38,18 @@ export async function getKeys(
 /** 관리자 폐기 — 그 키로 바로 호출할 수 없게 된다 (되돌릴 수 없음) */
 export async function revokeKey(idx: number): Promise<void> {
   await apiClient.delete(`/api/openapi/keys/${idx}`);
+}
+
+/** 키 범위 — 고를 수 있는 API(주인 권한 안 + 지금 범위)와 지금 범위 */
+export async function getKeyScope(idx: number): Promise<KeyScope> {
+  const res = await apiClient.get<KeyScope>(`/api/openapi/keys/${idx}/scope`);
+  return res.data;
+}
+
+/** 키 범위 통째로 바꾸기 (하나 이상) — 다음 호출부터 바로 적용 */
+export async function updateKeyScope(idx: number, endpoints: string[]): Promise<KeyScope> {
+  const res = await apiClient.put<KeyScope>(`/api/openapi/keys/${idx}/scope`, { endpoints });
+  return res.data;
 }
 
 const usageParams = (f: UsageFilters) => ({

@@ -16,6 +16,7 @@ import { ROLE_LABEL, Role, TEAM_LABEL } from "@common/types/constants";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { ApiTabs, API_TABS_H, type ApiTab } from "../components/ApiTabs";
 import { EndpointDialog } from "../components/EndpointDialog";
+import { KeyScopeDialog } from "../components/KeyScopeDialog";
 import { fmtTime, LockMark, MONO, None, StripRow } from "../components/ui";
 import { minRoleLabel } from "../constants/minRole";
 import { AdminFeature, ADMIN_APP } from "../features";
@@ -35,10 +36,10 @@ const NEAR_LIMIT = 0.9;
 const num = (n: number) => n.toLocaleString("ko-KR");
 
 const GUIDE: GuideConfig = {
-  id: "admin/apis@4",
+  id: "admin/apis@5",
   steps: [
     { target: "api-tabs", title: "API · 키 · 사용 로그", body: "공개 API(/openapi/v1)를 누가 쓸 수 있는지는 'API' 에서, 사용자들이 만든 키는 '키' 에서, 누가 언제 불렀는지는 '사용 로그' 에서 봅니다." },
-    { target: "api-card", title: "API 켜기 · 권한 · 최대 건수", body: "줄을 누르면 설정 창에서 켜고 끄기, 최소 등급, 허용 팀, 검색 최대 건수를 고칩니다. 저장하면 다음 호출부터 바로 적용됩니다." },
+    { target: "api-card", title: "API 켜기 · 권한 · 최대 건수", body: "줄을 누르면 설정 창에서 켜고 끄기, 최소 등급, 허용 팀, 검색 최대 건수를 고칩니다. 저장하면 다음 호출부터 바로 적용됩니다. '키' 탭에서는 줄을 누르면 그 키로 쓸 수 있는 API 를 바꿉니다." },
   ],
 };
 
@@ -76,6 +77,7 @@ export function ApiManagePage() {
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
   const [revoking, setRevoking] = useState<ApiKeyAdminItem | null>(null);
+  const [scoping, setScoping] = useState<ApiKeyAdminItem | null>(null);
   const pageSize = useFixedPageSize({ overhead: KEYS_OVERHEAD, rowHeight: TABLE_ROW_H });
   const fetcher = useCallback(
     (cursor: string | undefined, snapshotIdx: number | undefined, size: number) => getKeys(q || undefined, cursor, snapshotIdx, size),
@@ -121,7 +123,7 @@ export function ApiManagePage() {
     },
     { key: "status", label: "상태", width: "120px", render: (k) => <StatusBadge tone={STATUS_TONE[k.status]}>{KEY_STATUS_LABEL[k.status]}</StatusBadge> },
     {
-      // 키를 만들 때 고른 범위 — 바꾸는 화면은 없다 (좁히려면 DB 에서 api_key_endpoint 행 삭제)
+      // 키를 만들 때 고른 범위 — 줄을 누르면 바꾸기 창(KeyScopeDialog)
       key: "endpoints",
       label: "쓸 수 있는 API",
       render: (k) => {
@@ -205,6 +207,8 @@ export function ApiManagePage() {
           columns={keyColumns}
           dense
           rowKey={(k) => k.idx}
+          onRowClick={(k) => { if (k.status !== "admin_revoked") setScoping(k); }}
+          isSelected={(k) => k.idx === scoping?.idx}
           error={keyNav.error}
           onRetry={() => void keyNav.refresh()}
           empty={q ? "찾는 키가 없습니다." : "만든 키가 없습니다."}
@@ -223,8 +227,9 @@ export function ApiManagePage() {
                 <Button type="button" variant="ghost" size="sm" icon="update" onClick={() => void keyNav.refresh()} disabled={keyNav.loading}>새로고침</Button>
               </form>
               <StripRow>
+                줄을 눌러 그 키로 쓸 수 있는 API 를 바꿉니다(다음 호출부터 바로 적용).
                 <LockMark title="바꿀 수 없음" />
-                무제한과 쓸 수 있는 API 는 프로필 → API 키 관리에서 키를 만들 때 정합니다. 여기서는 바꿀 수 없고, 바꾸려면 폐기하고 새로 만듭니다.
+                무제한은 키를 만들 때만 정하고 여기서는 바꿀 수 없습니다.
               </StripRow>
             </>
           }
@@ -234,6 +239,7 @@ export function ApiManagePage() {
           <UsageLogPanel endpoints={endpoints ?? []} tabs={tabs} />
         </Suspense>
       )}
+      <KeyScopeDialog apiKey={scoping} onClose={() => setScoping(null)} onSaved={() => { setScoping(null); void keyNav.refresh(); }} />
       <EndpointDialog endpoint={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void loadEndpoints(); }} />
       <ConfirmModal
         isOpen={revoking !== null}

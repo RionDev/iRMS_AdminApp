@@ -114,9 +114,7 @@ describe("키 탭 — 한도 · 오늘 사용 · 무제한(보기만)", () => {
   it("무제한 스위치가 없다 — 시스템 관리자도 보기만, 안내는 '만들 때만'", async () => {
     await openKeys();
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
-    expect(
-      screen.getByText("무제한과 쓸 수 있는 API 는 프로필 → API 키 관리에서 키를 만들 때 정합니다. 여기서는 바꿀 수 없고, 바꾸려면 폐기하고 새로 만듭니다."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/무제한은 키를 만들 때만 정하고 여기서는 바꿀 수 없습니다/)).toBeInTheDocument();
   });
 
   it("openapi_unlimited 가 없는 관리자도 같은 화면 (스위치 · 흐린 안내 없음)", async () => {
@@ -124,7 +122,7 @@ describe("키 탭 — 한도 · 오늘 사용 · 무제한(보기만)", () => {
     await openKeys();
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
     expect(screen.queryByText(/다른 관리자는 보기만 합니다/)).not.toBeInTheDocument();
-    expect(screen.getByText(/키를 만들 때 정합니다/)).toBeInTheDocument();
+    expect(screen.getByText(/키를 만들 때만 정하고/)).toBeInTheDocument();
   });
 });
 
